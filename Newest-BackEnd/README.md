@@ -1,98 +1,169 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# 🧠 Newest — Back-end (API)
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+API REST da rede social **Newest**, feita com **NestJS**, **Prisma** e **PostgreSQL**. Cuida do cadastro e do login, dos posts, curtidas, comentários, menções e notificações.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+> Visão geral do projeto, prints e como rodar o front: [README principal](../README.md).
 
-## Description
+---
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+## 🚀 Tecnologias
 
-## Project setup
+| Para quê | O que é usado |
+|---|---|
+| Framework | [NestJS 11](https://nestjs.com/) · TypeScript |
+| Banco | PostgreSQL ([Neon](https://neon.tech/) em produção) · [Prisma 7](https://www.prisma.io/) com `@prisma/adapter-pg` |
+| Autenticação | Passport + JWT · senhas com hash bcrypt |
+| Validação | [Zod](https://zod.dev/) via `nestjs-zod` (corpo, parâmetros e variáveis de ambiente) |
+| Proteção | `@nestjs/throttler`: limite de tentativas no login e no cadastro |
+| Moderação | [Sightengine](https://sightengine.com/): barra nudez e violência nas imagens dos posts |
+| Testes | Jest · `jest-mock-extended` (Prisma mockado) · Supertest (e2e) |
 
-```bash
-$ yarn install
+---
+
+## 📁 Estrutura
+
+```
+Newest-BackEnd/
+├── prisma/
+│   ├── schema.prisma        # Tabelas: User, Post, Like, Comment, Notification
+│   └── migrations/          # Histórico das mudanças no banco
+├── src/
+│   ├── main.ts              # Sobe a API
+│   ├── app.setup.ts         # CORS, validação com Zod e proxy (usado também nos testes)
+│   ├── app.module.ts        # Junta os módulos e o limite de tentativas
+│   ├── auth/                # Login, JWT, guarda global e rotas públicas (@Public)
+│   ├── user/                # Cadastro, perfil, troca de senha, busca
+│   ├── posts/               # Posts, curtidas e moderação das imagens
+│   ├── comment/             # Comentários
+│   ├── notification/        # Notificações de curtida, comentário e menção
+│   ├── common/              # Paginação por cursor e validação das URLs do Cloudinary
+│   ├── config/              # Validação das variáveis de ambiente
+│   ├── prisma/              # Conexão com o banco
+│   └── test-utils/          # Mock do Prisma e ambiente dos testes
+├── test/                    # Testes e2e (app inteiro contra um banco de verdade)
+└── render.yaml              # Deploy no Render
 ```
 
-## Compile and run the project
+Cada módulo segue o padrão do Nest: `*.controller.ts` (rotas), `*.service.ts` (regras), `dto/` (formato dos dados, em Zod) e os testes `*.spec.ts` ao lado.
+
+---
+
+## ⚙️ Variáveis de ambiente
+
+Copie o [`.env.example`](./.env.example) para `.env` e preencha. A API **nem sobe** se faltar uma variável obrigatória (a lista é conferida em [`src/config/env.ts`](./src/config/env.ts)).
+
+| Variável | Obrigatória | Para que serve |
+|---|---|---|
+| `DATABASE_URL` | ✅ | Conexão com o PostgreSQL |
+| `JWT_SECRET` | ✅ | Chave que assina os tokens de login |
+| `PORT` | | Porta da API (padrão `3000`) |
+| `CORS_ORIGINS` | | Endereços do front liberados, separados por vírgula (padrão: `localhost:8080` e o site na Vercel) |
+| `SIGHTENGINE_USER` · `SIGHTENGINE_SECRET` | | Moderação das imagens. **Sem elas, posts com imagem são recusados** |
+| `AUTH_RATE_LIMIT` | | Tentativas de login/cadastro por IP (padrão `5`) |
+| `AUTH_RATE_TTL_SECONDS` | | Janela desse limite, em segundos (padrão `60`) |
+
+As imagens não passam pela API: o front envia direto ao **Cloudinary** e a API só recebe a URL, que precisa começar com `https://res.cloudinary.com/.../image/upload/`.
+
+> 💡 **Use um banco só para desenvolver.** Guarde a URL dele em `.env.development.local` (fora do git). É de lá que os testes e2e leem o banco, e eles se recusam a rodar se a URL for a mesma do `.env`.
+
+---
+
+## 📦 Como rodar
 
 ```bash
-# development
-$ yarn run start
-
-# watch mode
-$ yarn run start:dev
-
-# production mode
-$ yarn run start:prod
+npm install
+cp .env.example .env          # e preencha
+npx prisma migrate deploy     # cria as tabelas no banco
+npm run start:dev             # http://localhost:3000 (recarrega ao salvar)
 ```
 
-## Run tests
+Para conferir se está no ar: `GET http://localhost:3000/health`.
 
-```bash
-# unit tests
-$ yarn run test
+| Script | O que faz |
+|---|---|
+| `npm run start:dev` | Sobe a API recarregando a cada alteração |
+| `npm run build` · `npm run start:prod` | Gera o `dist/` e roda a versão de produção |
+| `npm run lint` | ESLint (corrige o que der sozinho) |
+| `npm test` | Testes unitários e de rotas |
+| `npm run test:cov` | Os mesmos testes, com relatório de cobertura |
+| `npm run test:e2e` | Testes e2e no banco de desenvolvimento |
 
-# e2e tests
-$ yarn run test:e2e
+---
 
-# test coverage
-$ yarn run test:cov
+## 🧭 Rotas da API
+
+Todas as rotas exigem o cabeçalho `Authorization: Bearer <token>`, **menos as marcadas com 🌐**. O token vem do `POST /auth/login`.
+
+**Autenticação e usuários**
+
+| Método | Rota | O que faz |
+|---|---|---|
+| `GET` | `/health` 🌐 | Confere se a API está no ar |
+| `POST` | `/auth/login` 🌐 ⏱️ | Login com e-mail e senha; devolve `{ "accessToken": "..." }` |
+| `POST` | `/user` 🌐 ⏱️ | Cadastro |
+| `GET` | `/user/me` | Dados de quem está logado |
+| `PATCH` | `/user/me` | Edita nome, e-mail, bio e avatar |
+| `PATCH` | `/user/me/password` | Troca a senha (pede a atual) |
+| `DELETE` | `/user/me` | Exclui a própria conta |
+| `GET` | `/user/search?q=` | Busca pessoas pelo nome |
+| `GET` | `/user/:id` | Perfil de uma pessoa |
+
+⏱️ = limite de tentativas por IP (padrão: 5 por minuto). Passou disso, a resposta é `429`.
+
+**Posts**
+
+| Método | Rota | O que faz |
+|---|---|---|
+| `GET` | `/posts` 📄 | Feed com os posts de todo mundo |
+| `GET` | `/posts/me` 📄 | Meus posts |
+| `GET` | `/posts/user/:userId` 📄 | Posts de uma pessoa |
+| `GET` | `/posts/:id` | Um post |
+| `POST` | `/posts` | Cria um post (as imagens passam pela moderação) |
+| `PATCH` | `/posts/:id` | Edita um post (só o autor) |
+| `PATCH` | `/posts/:postId/like` | Curte ou descurte |
+| `DELETE` | `/posts/:id` | Apaga um post (só o autor) |
+
+**Comentários e notificações**
+
+| Método | Rota | O que faz |
+|---|---|---|
+| `GET` | `/comment/post/:postId` 📄 | Comentários de um post |
+| `GET` | `/comment/:id` | Um comentário |
+| `POST` | `/comment` | Comenta num post |
+| `PATCH` | `/comment/:id` | Edita um comentário (só o autor) |
+| `DELETE` | `/comment/:id` | Apaga um comentário (só o autor) |
+| `GET` | `/notification` 📄 | Minhas notificações |
+| `GET` | `/notification/unread-count` | Quantas não li |
+| `PATCH` | `/notification/mark-all-read` | Marca todas como lidas |
+
+📄 = **paginada por cursor.** Aceita `?limit=` (1 a 50, padrão 20) e `?cursor=`, e responde assim:
+
+```json
+{ "items": [ ... ], "nextCursor": "id-do-último-item-ou-null" }
 ```
 
-## Deployment
+Para pedir a próxima página, repita a chamada com `?cursor=<nextCursor>`. Quando `nextCursor` vier `null`, acabou.
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+Os erros de validação voltam com status `400` e a mensagem de cada campo (em português).
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+---
 
-```bash
-$ yarn install -g @nestjs/mau
-$ mau deploy
-```
+## 🧪 Testes
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+| Tipo | Comando | O que cobre |
+|---|---|---|
+| **Unitários** | `npm test` | Regras de cada service com o Prisma mockado; validação das variáveis de ambiente; paginação |
+| **Rotas** | `npm test` | [`src/app.routes.spec.ts`](./src/app.routes.spec.ts) sobe o app inteiro com o Prisma mockado e confere rotas públicas, token, validação e o limite de tentativas |
+| **e2e** | `npm run test:e2e` | O app de verdade contra um banco de verdade. Usa `E2E_DATABASE_URL` ou o `.env.development.local`, e só cria/apaga usuários `@e2e.test` |
 
-## Resources
+> ⚠️ Os testes e2e têm uma trava: **se o banco for o mesmo do `.env` (produção), nada roda.**
 
-Check out a few resources that may come in handy when working with NestJS:
+No GitHub, o [CI](../.github/workflows/ci.yml) roda lint, testes, build e e2e a cada push.
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+---
 
-## Support
+## ☁️ Deploy (Render)
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+A configuração está em [`render.yaml`](./render.yaml): o Render instala, gera o Prisma Client, faz o build e roda `npm run start:prod`. No painel, o **Root Directory** é `Newest-BackEnd`, e as variáveis da tabela acima são preenchidas lá.
 
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+As migrations **não rodam sozinhas** no deploy. Quando houver uma nova, aplique com `npx prisma migrate deploy` apontando para o banco de produção.

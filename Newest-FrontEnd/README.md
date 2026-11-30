@@ -1,36 +1,110 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 🎨 Newest — Front-end
 
-## Getting Started
+As telas da rede social **Newest**, feitas com **Next.js** e **React**: entrada, cadastro, feed, post, perfil, busca, notificações e configurações.
 
-First, run the development server:
+> Visão geral do projeto, prints e como rodar a API: [README principal](../README.md).
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+---
+
+## 🚀 Tecnologias
+
+| Para quê | O que é usado |
+|---|---|
+| Framework | [Next.js 16](https://nextjs.org/) (App Router) · React 19 · TypeScript |
+| Visual | [Tailwind CSS 4](https://tailwindcss.com/) · [shadcn/ui](https://ui.shadcn.com/) (Radix) · ícones Lucide · avisos com Sonner |
+| Dados da API | [TanStack Query](https://tanstack.com/query) · Axios |
+| Formulários | React Hook Form + [Zod](https://zod.dev/) |
+| Imagens | Upload direto para o [Cloudinary](https://cloudinary.com/) |
+| Testes | [Vitest 3](https://vitest.dev/) · Testing Library · jsdom |
+
+---
+
+## 📁 Estrutura
+
+```
+Newest-FrontEnd/src/
+├── app/
+│   ├── page.tsx           # Página de entrada (entrar ou criar conta)
+│   ├── (auth)/            # login, register
+│   └── (app)/             # Telas de quem está logado (protegidas pelo AuthGuard)
+│       ├── home/          #   feed
+│       ├── post/[id]/     #   um post com os comentários
+│       ├── profile/       #   meu perfil
+│       ├── user/[id]/     #   perfil de outra pessoa
+│       ├── search/        #   busca de pessoas
+│       ├── notification/  #   notificações
+│       ├── settings/      #   dados da conta, senha e exclusão
+│       └── update/        #   novidades da versão
+├── components/            # Post, comentários, diálogos de criar/editar post, sidebar...
+│   └── ui/                # Componentes base do shadcn/ui
+├── services/              # Chamadas à API (api.ts configura o Axios e o token)
+├── hooks/                 # Hooks do React Query (posts, comentários, curtida, upload...)
+├── contexts/              # AuthContext: quem está logado
+├── guard/                 # AuthGuard: manda para o login quem não tem token
+├── schemas/               # Validação dos formulários (Zod)
+├── lib/                   # Chaves do React Query, paginação, menções, formatação
+├── types/                 # Tipos das respostas da API
+├── provider/              # ReactQueryProvider
+└── test-utils/            # render() com os providers, para os testes
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+**Como o login funciona:** o token JWT fica no `localStorage`. O [`services/api.ts`](./src/services/api.ts) coloca o token em toda chamada e, se a API responder `401` (token vencido), limpa a sessão e volta para o login.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+**Listas paginadas:** feed, perfis, comentários e notificações carregam 20 itens por vez, com um botão de "carregar mais" (React Query `useInfiniteQuery` + o `nextCursor` da API).
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+---
 
-## Learn More
+## ⚙️ Variáveis de ambiente
 
-To learn more about Next.js, take a look at the following resources:
+Copie o [`.env.example`](./.env.example) para `.env.local` e preencha.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Variável | Para que serve |
+|---|---|
+| `NEXT_PUBLIC_API_URL` | Endereço da API. Local: `http://localhost:3000` |
+| `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME` | Nome da conta no Cloudinary |
+| `NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET` | Upload preset **unsigned** do Cloudinary (padrão: `newest`) |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+> Tudo que começa com `NEXT_PUBLIC_` vai parar no navegador. Não coloque segredos aqui.
 
-## Deploy on Vercel
+---
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## 📦 Como rodar
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Com a [API](../Newest-BackEnd) já no ar:
+
+```bash
+npm install
+cp .env.example .env.local    # e preencha
+npm run dev                   # http://localhost:8080
+```
+
+| Script | O que faz |
+|---|---|
+| `npm run dev` | Servidor de desenvolvimento na porta **8080** |
+| `npm run build` · `npm start` | Build de produção e servidor |
+| `npm run lint` | ESLint |
+| `npm test` | Roda os testes uma vez |
+| `npm run test:watch` | Testes rodando a cada alteração |
+
+> A porta é 8080 porque a API usa a 3000, e o CORS da API só libera os endereços configurados.
+
+---
+
+## 🧪 Testes
+
+Os testes ficam ao lado do código (`*.test.ts` / `*.test.tsx`) e cobrem:
+
+- **Serviços:** as chamadas à API e o tratamento do `401`
+- **Login:** `AuthContext` e `AuthGuard`
+- **Hooks:** curtida otimista e upload de imagem
+- **Regras:** schemas dos formulários, paginação, menções e formatação
+
+Para testar um componente com React Query, use o `render` de [`src/test-utils/render.tsx`](./src/test-utils/render.tsx), que já vem com os providers.
+
+No GitHub, o [CI](../.github/workflows/ci.yml) roda lint, TypeScript (`tsc --noEmit`), testes e build a cada push.
+
+---
+
+## ☁️ Deploy (Vercel)
+
+Na Vercel, o **Root Directory** é `Newest-FrontEnd` e as três variáveis da tabela acima são cadastradas no projeto, com `NEXT_PUBLIC_API_URL` apontando para a API no Render.
