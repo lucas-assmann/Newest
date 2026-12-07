@@ -56,7 +56,7 @@ Copie o [`.env.example`](./.env.example) para `.env` e preencha. A API **nem sob
 | Variável | Obrigatória | Para que serve |
 |---|---|---|
 | `DATABASE_URL` | ✅ | Conexão com o PostgreSQL |
-| `JWT_SECRET` | ✅ | Chave que assina os tokens de login |
+| `JWT_SECRET` | ✅ | Chave que assina os tokens de login (**mínimo 32 caracteres**) |
 | `CLOUDINARY_CLOUD_NAME` | ✅ | Conta do Cloudinary (a mesma do front). Só imagens dessa conta são aceitas |
 | `PORT` | | Porta da API (padrão `3000`) |
 | `CORS_ORIGINS` | | Endereços do front liberados, separados por vírgula (padrão: `localhost:8080` e o site na Vercel) |
@@ -96,6 +96,8 @@ Para conferir se está no ar: `GET http://localhost:3000/health`.
 
 ## 🧭 Rotas da API
 
+O token leva uma marca da senha atual: trocar a senha (ou apagar a conta) faz os tokens antigos pararem de valer (`401`).
+
 Todas as rotas exigem o cabeçalho `Authorization: Bearer <token>`, **menos as marcadas com 🌐**. O token vem do `POST /auth/login`.
 
 **Autenticação e usuários**
@@ -107,8 +109,8 @@ Todas as rotas exigem o cabeçalho `Authorization: Bearer <token>`, **menos as m
 | `POST` | `/user` 🌐 ⏱️ | Cadastro |
 | `GET` | `/user/me` | Dados de quem está logado |
 | `PATCH` | `/user/me` ✍️ | Edita nome, e-mail, bio e avatar |
-| `PATCH` | `/user/me/password` | Troca a senha (pede a atual) |
-| `DELETE` | `/user/me` | Exclui a própria conta |
+| `PATCH` | `/user/me/password` | Troca a senha (pede a atual). Derruba os logins dos outros aparelhos e devolve um `accessToken` novo |
+| `DELETE` | `/user/me` | Exclui a própria conta. Pede `{ "password": "..." }` no corpo |
 | `GET` | `/user/search?q=` | Busca pessoas pelo nome |
 | `GET` | `/user/:id` | Perfil de uma pessoa |
 
@@ -150,7 +152,7 @@ Além disso, **toda rota com token** tem um limite por conta (padrão 120 por mi
 
 Para pedir a próxima página, repita a chamada com `?cursor=<nextCursor>`. Quando `nextCursor` vier `null`, acabou.
 
-Os erros de validação voltam com status `400` e a mensagem de cada campo (em português).
+Os erros de validação voltam com status `400` e a mensagem de cada campo (em português). Erros do banco viram `409` (registro repetido) ou `404` (registro que não existe mais), não `500`.
 
 ---
 
