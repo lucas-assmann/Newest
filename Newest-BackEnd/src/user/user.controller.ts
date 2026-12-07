@@ -14,6 +14,7 @@ import { CurrentUser } from 'src/auth/current-user.decorator';
 import { Public } from 'src/auth/public.decorator';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { CreateUserDto } from './dto/create-user.dto';
+import { DeleteAccountDto } from './dto/delete-account.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { UserService } from './user.service';
 
@@ -50,8 +51,11 @@ export class UserController {
   }
 
   @Delete('me')
-  removeMyAccount(@CurrentUser() user: AuthUser) {
-    return this.userService.remove(user.id);
+  removeMyAccount(
+    @CurrentUser() user: AuthUser,
+    @Body() { password }: DeleteAccountDto,
+  ) {
+    return this.userService.remove(user.id, password);
   }
 
   @Get('search')

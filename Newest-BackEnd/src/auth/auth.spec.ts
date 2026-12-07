@@ -4,6 +4,9 @@ import { getCurrentUser } from './current-user.decorator';
 import { LoginSchema } from './dto/login.dto';
 import { JwtAuthGuard } from './jwt/jwt-auth.guard';
 import { JwtStrategy } from './jwt/jwt.strategy';
+import { passwordStamp } from './jwt/password-stamp';
+import { createPrismaMock } from 'src/test-utils/prisma-mock';
+import { UnauthorizedException } from '@nestjs/common';
 import { IS_PUBLIC_KEY } from './public.decorator';
 
 function httpContext(request: unknown): ExecutionContext {
@@ -23,9 +26,43 @@ describe('autenticação', () => {
     });
   });
 
-  it('JwtStrategy.validate devolve o id (string/UUID) do token', () => {
-    const strategy = new JwtStrategy({ getOrThrow: () => 's' } as any);
-    expect(strategy.validate({ sub: 'uuid-1' })).toEqual({ id: 'uuid-1' });
+  describe('JwtStrategy.validate (conta e marca da senha)', () => {
+    const prisma = createPrismaMock();
+    const strategy = new JwtStrategy({ getOrThrow: () => 's' } as any, prisma);
+
+    it('token com a marca da senha atual → devolve o id', async () => {
+      prisma.user.findUnique.mockResolvedValueOnce({ password: 'hash' } as any);
+      await expect(
+        strategy.validate({ sub: 'uuid-1', pwd: passwordStamp('hash') }),
+      ).resolves.toEqual({ id: 'uuid-1' });
+    });
+
+    it('senha trocada depois do login → 401', async () => {
+      prisma.user.findUnique.mockResolvedValueOnce({ password: 'novo' } as any);
+      await expect(
+        strategy.validate({ sub: 'uuid-1', pwd: passwordStamp('antigo') }),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
+    });
+
+    it('conta apagada → 401', async () => {
+      prisma.user.findUnique.mockResolvedValueOnce(null);
+      await expect(
+        strategy.validate({ sub: 'uuid-1', pwd: passwordStamp('hash') }),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
+    });
+
+    it('token antigo, sem marca → 401 (todos entram de novo uma vez)', async () => {
+      prisma.user.findUnique.mockResolvedValueOnce({ password: 'hash' } as any);
+      await expect(
+        strategy.validate({ sub: 'uuid-1' } as any),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
+    });
+
+    it('a marca não é a senha nem o hash', () => {
+      const stamp = passwordStamp('$2a$10$hashqualquer');
+      expect(stamp).toHaveLength(16);
+      expect('$2a$10$hashqualquer').not.toContain(stamp);
+    });
   });
 
   it('o guard libera rotas marcadas com @Public() sem olhar o token', () => {

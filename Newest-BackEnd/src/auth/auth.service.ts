@@ -4,6 +4,7 @@ import * as bcrypt from 'bcryptjs';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { LoginDto } from './dto/login.dto';
 import { JwtPayload } from './jwt/jwt-payload.interface';
+import { passwordStamp } from './jwt/password-stamp';
 
 @Injectable()
 export class AuthService {
@@ -25,7 +26,15 @@ export class AuthService {
       throw new UnauthorizedException('Email ou senha inválidos');
     }
 
-    const payload: JwtPayload = { sub: user.id };
-    return { accessToken: this.jwtService.sign(payload) };
+    return { accessToken: this.issueToken(user) };
+  }
+
+  /** Token de login: id da conta + marca da senha atual. */
+  issueToken(user: { id: string; password: string }) {
+    const payload: JwtPayload = {
+      sub: user.id,
+      pwd: passwordStamp(user.password),
+    };
+    return this.jwtService.sign(payload);
   }
 }

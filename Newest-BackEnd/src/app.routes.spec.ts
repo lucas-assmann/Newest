@@ -6,6 +6,7 @@ import * as bcrypt from 'bcryptjs';
 import request from 'supertest';
 import { AppModule } from './app.module';
 import { configureApp } from './app.setup';
+import { JwtStrategy } from './auth/jwt/jwt.strategy';
 import { PrismaService } from './prisma/prisma.service';
 import { createPrismaMock, PrismaMock } from './test-utils/prisma-mock';
 
@@ -27,6 +28,12 @@ describe('rotas da API', () => {
     app = moduleRef.createNestApplication();
     configureApp(app);
     await app.init();
+
+    // Aqui o foco são as rotas: a conferência da conta e da marca da senha
+    // no token tem testes próprios (auth.spec e e2e).
+    jest
+      .spyOn(app.get(JwtStrategy), 'validate')
+      .mockImplementation((payload) => Promise.resolve({ id: payload.sub }));
   });
 
   afterAll(() => app.close());

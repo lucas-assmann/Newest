@@ -295,4 +295,64 @@ describe('Newest (e2e)', () => {
       });
     });
   });
+
+  describe('senha e exclusão da conta', () => {
+    const novaSenha = 'senha456';
+    const com = (token: string) => ({
+      get: (url: string) =>
+        api().get(url).set('Authorization', `Bearer ${token}`),
+      patch: (url: string) =>
+        api().patch(url).set('Authorization', `Bearer ${token}`),
+      delete: (url: string) =>
+        api().delete(url).set('Authorization', `Bearer ${token}`),
+    });
+    let outroAparelho: string;
+    let tokenNovo: string;
+
+    it('a bia entra num segundo aparelho', async () => {
+      const res = await api()
+        .post('/auth/login')
+        .send({ email: bia.email, password: bia.password })
+        .expect(200);
+      outroAparelho = res.body.accessToken;
+    });
+
+    it('trocar a senha devolve token novo e derruba os logins antigos', async () => {
+      const res = await as('bia')
+        .patch('/user/me/password')
+        .send({ currentPassword: bia.password, newPassword: novaSenha })
+        .expect(200);
+      tokenNovo = res.body.accessToken;
+      expect(tokenNovo).toEqual(expect.any(String));
+
+      await as('bia').get('/user/me').expect(401); // token de antes da troca
+      await com(outroAparelho).get('/user/me').expect(401);
+      await com(tokenNovo).get('/user/me').expect(200);
+    });
+
+    it('senha nova com mais de 72 caracteres → 400', async () => {
+      await com(tokenNovo)
+        .patch('/user/me/password')
+        .send({ currentPassword: novaSenha, newPassword: 'a'.repeat(73) })
+        .expect(400);
+    });
+
+    it('excluir a conta pede a senha: errada ou faltando → 400, nada apagado', async () => {
+      await com(tokenNovo)
+        .delete('/user/me')
+        .send({ password: 'errada1' })
+        .expect(400);
+      await com(tokenNovo).delete('/user/me').expect(400);
+      expect(await prisma.user.count({ where: { email: bia.email } })).toBe(1);
+    });
+
+    it('com a senha certa a conta some, e o token para de valer', async () => {
+      await com(tokenNovo)
+        .delete('/user/me')
+        .send({ password: novaSenha })
+        .expect(200);
+      expect(await prisma.user.count({ where: { email: bia.email } })).toBe(0);
+      await com(tokenNovo).get('/posts').expect(401);
+    });
+  });
 });

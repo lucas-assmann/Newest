@@ -1,9 +1,10 @@
 import { z } from 'zod';
 import { createZodDto } from 'nestjs-zod';
+import { newPassword, typedPassword } from 'src/common/password.schema';
 
 export const ChangePasswordSchema = z.object({
-  currentPassword: z.string().min(1, 'Informe a senha atual'),
-  newPassword: z.string().min(6, 'Senha deve ter pelo menos 6 caracteres'),
+  currentPassword: typedPassword('Informe a senha atual'),
+  newPassword: newPassword(),
 });
 
 export class ChangePasswordDto extends createZodDto(ChangePasswordSchema) {}

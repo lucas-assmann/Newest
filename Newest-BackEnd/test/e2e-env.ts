@@ -26,3 +26,7 @@ process.env.DATABASE_URL = url;
 process.env.JWT_SECRET = 'segredo-de-teste-e2e';
 process.env.CORS_ORIGINS = 'http://localhost:8080';
 process.env.CLOUDINARY_CLOUD_NAME = 'demo';
+// Os limites de requisições têm teste próprio; aqui não podem atrapalhar.
+process.env.AUTH_RATE_LIMIT = '1000';
+process.env.USER_RATE_LIMIT = '1000';
+process.env.WRITE_RATE_LIMIT = '1000';

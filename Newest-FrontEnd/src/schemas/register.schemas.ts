@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { newPassword } from './password';
 
 export const RegisterSchema = z.object({
   name: z.string()
@@ -6,8 +7,7 @@ export const RegisterSchema = z.object({
     .max(30, 'Nome pode ter no máximo 30 caracteres'),
   email: z.string()
     .email('Email inválido'),
-  password: z.string()
-    .min(6, 'Senha deve ter pelo menos 6 caracteres'),
+  password: newPassword(),
   bio: z.string()
     .max(200, 'Bio pode ter no máximo 200 caracteres')
     .optional(),

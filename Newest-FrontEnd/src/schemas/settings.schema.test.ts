@@ -29,4 +29,17 @@ describe("UpdateProfileSchema", () => {
       }).success,
     ).toBe(true);
   });
+
+  it("senha nova: no máximo 72 caracteres (acento conta 2, como na API)", () => {
+    const troca = (password: string) =>
+      UpdateProfileSchema.safeParse({
+        ...base,
+        currentPassword: "atual",
+        password,
+        confirmPassword: password,
+      }).success;
+    expect(troca("a".repeat(72))).toBe(true);
+    expect(troca("a".repeat(73))).toBe(false);
+    expect(troca("é".repeat(37))).toBe(false);
+  });
 });

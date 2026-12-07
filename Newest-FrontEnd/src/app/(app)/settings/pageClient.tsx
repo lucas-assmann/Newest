@@ -26,6 +26,8 @@ export default function SettingsClient() {
   const queryClient = useQueryClient();
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deletePassword, setDeletePassword] = useState("");
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
@@ -84,8 +86,8 @@ export default function SettingsClient() {
       router.push('/');
     },
     onError: (error) => {
-      setErrors({ general: getErrorMessage(error, "Erro ao deletar conta. Tente novamente.") });
-      setShowDeleteModal(false);
+      // Fica no diálogo: o erro mais comum é a senha errada.
+      setDeleteError(getErrorMessage(error, "Erro ao deletar conta. Tente novamente."));
     }
   });
 
@@ -143,8 +145,19 @@ export default function SettingsClient() {
   };
 
   const handleDeleteClick = () => setShowDeleteModal(true);
-  const handleConfirmDelete = () => deleteMutation.mutate();
-  const handleCancelDelete = () => setShowDeleteModal(false);
+  const handleConfirmDelete = () => {
+    if (!deletePassword) {
+      setDeleteError("Informe sua senha para excluir a conta");
+      return;
+    }
+    setDeleteError(null);
+    deleteMutation.mutate(deletePassword);
+  };
+  const handleCancelDelete = () => {
+    setShowDeleteModal(false);
+    setDeletePassword("");
+    setDeleteError(null);
+  };
   const handleCloseSuccessModal = () => setShowSuccessModal(false);
 
   if (userLoading) {
@@ -192,7 +205,32 @@ export default function SettingsClient() {
         disabled={deleteMutation.isPending}
         showCancelButton={true}
         showSubmitButton={true}
-      />        <div className="h-full w-full max-w-lg mx-auto bg-background">
+      >
+        <div className="space-y-2">
+          <Label htmlFor="delete-password">Digite sua senha para confirmar</Label>
+          <Input
+            id="delete-password"
+            type="password"
+            autoComplete="current-password"
+            value={deletePassword}
+            onChange={(e) => {
+              setDeletePassword(e.target.value);
+              setDeleteError(null);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") handleConfirmDelete();
+            }}
+            disabled={deleteMutation.isPending}
+          />
+          {deleteError && (
+            <p role="alert" className="text-sm text-destructive">
+              {deleteError}
+            </p>
+          )}
+        </div>
+      </DialogNoCloseButton>
+
+      <div className="h-full w-full max-w-lg mx-auto bg-background">
           <div className="h-full bg-card border border-border rounded-2xl shadow-lg overflow-hidden">
             <div className="relative h-28 bg-linear-to-br from-primary/10 via-primary/5 to-transparent">
               <div className="flex justify-end items-start w-full p-8">

@@ -6,6 +6,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import * as bcrypt from 'bcryptjs';
+import { AuthService } from 'src/auth/auth.service';
 import { ImageModerationService } from 'src/moderation/image-moderation.service';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { ChangePasswordDto } from './dto/change-password.dto';
@@ -19,6 +20,7 @@ export class UserService {
   constructor(
     private prisma: PrismaService,
     private moderation: ImageModerationService,
+    private auth: AuthService,
   ) {}
 
   async create(createUserDto: CreateUserDto) {
@@ -161,12 +163,18 @@ export class UserService {
       throw new BadRequestException('Senha atual incorreta');
     }
 
-    await this.prisma.user.update({
+    const updated = await this.prisma.user.update({
       where: { id: userId },
       data: { password: await bcrypt.hash(newPassword, 10) },
+      select: { id: true, password: true },
     });
 
-    return { message: 'Senha alterada com sucesso' };
+    // Os tokens antigos (outros aparelhos, token roubado) deixam de valer;
+    // quem trocou recebe um novo para continuar logado.
+    return {
+      message: 'Senha alterada com sucesso',
+      accessToken: this.auth.issueToken(updated),
+    };
   }
 
   /** Busca pública: só pelo nome, sem expor email. */
@@ -229,7 +237,17 @@ export class UserService {
     };
   }
 
-  async remove(userId: string) {
+  async remove(userId: string, password: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { password: true },
+    });
+    if (!user) throw new NotFoundException('Usuário não encontrado');
+    if (!(await bcrypt.compare(password, user.password))) {
+      // 400, e não 401: um 401 faria o front deslogar o usuário.
+      throw new BadRequestException('Senha incorreta');
+    }
+
     await this.prisma.user.delete({ where: { id: userId } });
     return { message: 'Conta removida' };
   }

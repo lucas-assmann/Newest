@@ -2,6 +2,7 @@ import '../test-utils/test-env-rate-limit';
 
 import { INestApplication } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
+import { passwordStamp } from '../auth/jwt/password-stamp';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { AppModule } from '../app.module';
@@ -78,8 +79,12 @@ describe('limites de requisições', () => {
   });
 
   // ---- Limites por conta (geral e escrita) ----
-  const bearer = (userId: string) =>
-    `Bearer ${app.get(JwtService).sign({ sub: userId })}`;
+  // Token válido: a conta existe e a marca da senha confere.
+  const bearer = (userId: string) => {
+    prisma.user.findUnique.mockResolvedValue({ password: 'hash' } as any);
+    const pwd = passwordStamp('hash');
+    return `Bearer ${app.get(JwtService).sign({ sub: userId, pwd })}`;
+  };
 
   const unread = (userId: string, ip = '10.1.0.1') =>
     request(app.getHttpServer())

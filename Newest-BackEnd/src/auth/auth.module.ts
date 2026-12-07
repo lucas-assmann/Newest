@@ -21,6 +21,7 @@ import { JwtStrategy } from './jwt/jwt.strategy';
     }),
   ],
   controllers: [AuthController],
+  exports: [AuthService],
   providers: [
     AuthService,
     JwtStrategy,

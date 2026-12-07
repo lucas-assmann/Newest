@@ -5,9 +5,15 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import * as bcrypt from 'bcryptjs';
+import { AuthService } from 'src/auth/auth.service';
 import { ImageModerationService } from 'src/moderation/image-moderation.service';
 import { createPrismaMock, PrismaMock } from 'src/test-utils/prisma-mock';
 import { UserService } from './user.service';
+
+const authMock = () =>
+  ({
+    issueToken: jest.fn().mockReturnValue('token-novo'),
+  }) as unknown as AuthService;
 
 describe('UserService', () => {
   let prisma: PrismaMock;
@@ -20,6 +26,7 @@ describe('UserService', () => {
     service = new UserService(
       prisma,
       moderation as unknown as ImageModerationService,
+      authMock(),
     );
   });
 
@@ -94,9 +101,15 @@ describe('UserService', () => {
         password: await bcrypt.hash('certa', 4),
       } as any);
 
-      await service.changePassword('1', {
+      prisma.user.update.mockResolvedValue({ id: '1', password: 'h' } as any);
+      const res = await service.changePassword('1', {
         currentPassword: 'certa',
         newPassword: 'nova123',
+      });
+      // Token novo (com a marca da senha nova): os antigos deixam de valer.
+      expect(res).toEqual({
+        message: 'Senha alterada com sucesso',
+        accessToken: 'token-novo',
       });
 
       const data = prisma.user.update.mock.calls[0][0].data as {
@@ -119,6 +132,7 @@ describe('UserService (cobertura)', () => {
     service = new UserService(
       prisma,
       moderation as unknown as ImageModerationService,
+      authMock(),
     );
   });
 
@@ -211,11 +225,24 @@ describe('UserService (cobertura)', () => {
     expect(prisma.user.findMany.mock.calls[0][0]!.take).toBe(10);
   });
 
-  it('remove apaga só a própria conta', async () => {
-    await expect(service.remove('1')).resolves.toEqual({
+  it('remove com a senha certa apaga só a própria conta', async () => {
+    prisma.user.findUnique.mockResolvedValue({
+      password: await bcrypt.hash('certa', 4),
+    } as any);
+    await expect(service.remove('1', 'certa')).resolves.toEqual({
       message: 'Conta removida',
     });
     expect(prisma.user.delete).toHaveBeenCalledWith({ where: { id: '1' } });
+  });
+
+  it('remove com a senha errada → 400 (não 401) e não apaga', async () => {
+    prisma.user.findUnique.mockResolvedValue({
+      password: await bcrypt.hash('certa', 4),
+    } as any);
+    await expect(service.remove('1', 'errada')).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+    expect(prisma.user.delete).not.toHaveBeenCalled();
   });
 });
 
@@ -232,6 +259,7 @@ describe('UserService (moderação do avatar)', () => {
     service = new UserService(
       prisma,
       moderation as unknown as ImageModerationService,
+      authMock(),
     );
     prisma.user.findUnique.mockResolvedValue(null);
     prisma.user.findFirst.mockResolvedValue(null);

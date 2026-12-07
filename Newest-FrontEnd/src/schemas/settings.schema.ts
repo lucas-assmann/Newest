@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { newPassword } from './password';
 
 export const UpdateProfileSchema = z.object({
   name: z.string()
@@ -10,8 +11,7 @@ export const UpdateProfileSchema = z.object({
     .max(200, 'Bio pode ter no máximo 200 caracteres')
     .optional(),
   currentPassword: z.string().optional(),
-  password: z.string()
-    .min(6, 'Senha deve ter pelo menos 6 caracteres')
+  password: newPassword()
     .optional()
     .or(z.literal('')),
   confirmPassword: z.string().optional(),

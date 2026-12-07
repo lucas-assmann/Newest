@@ -1,5 +1,6 @@
 import { PublicUser, SearchedUser, User } from "@/types/user.types";
 import { api } from "./api";
+import { saveAccessToken } from "./auth.service";
 
 export const getMyProfile = async (): Promise<User> => {
   const { data } = await api.get<User>("/user/me");
@@ -24,7 +25,13 @@ export const changeMyPassword = async (data: {
   currentPassword: string;
   newPassword: string;
 }) => {
-  const { data: response } = await api.patch("/user/me/password", data);
+  const { data: response } = await api.patch<{ message: string; accessToken?: string }>(
+    "/user/me/password",
+    data,
+  );
+  // A troca derruba os logins antigos; a API devolve um token novo para
+  // este aparelho continuar logado.
+  if (response.accessToken) saveAccessToken(response.accessToken);
   return response;
 };
 
@@ -44,7 +51,8 @@ export const uploadAvatar = async (avatarUrl: string): Promise<void> => {
   await api.patch("/user/me", { avatar: avatarUrl });
 };
 
-export const deleteMyAccount = async () => {
-  const { data } = await api.delete("/user/me");
+/** Excluir a conta pede a senha (a API confere antes de apagar). */
+export const deleteMyAccount = async (password: string) => {
+  const { data } = await api.delete("/user/me", { data: { password } });
   return data;
 };
