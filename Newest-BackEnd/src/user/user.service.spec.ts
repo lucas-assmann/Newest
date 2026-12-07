@@ -225,6 +225,8 @@ describe('UserService (cobertura)', () => {
   });
 
   it('remove com a senha certa apaga só a própria conta', async () => {
+    prisma.$transaction.mockImplementation((fn: any) => fn(prisma));
+    prisma.like.findMany.mockResolvedValue([]);
     prisma.user.findUnique.mockResolvedValue({
       password: await bcrypt.hash('certa', 4),
     } as any);
@@ -232,6 +234,33 @@ describe('UserService (cobertura)', () => {
       message: 'Conta removida',
     });
     expect(prisma.user.delete).toHaveBeenCalledWith({ where: { id: '1' } });
+    expect(prisma.post.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('remove desconta as curtidas da conta nos posts de outras pessoas', async () => {
+    prisma.$transaction.mockImplementation((fn: any) => fn(prisma));
+    prisma.like.findMany.mockResolvedValue([
+      { postId: 'p1' },
+      { postId: 'p2' },
+    ] as any);
+    prisma.user.findUnique.mockResolvedValue({
+      password: await bcrypt.hash('certa', 4),
+    } as any);
+
+    await service.remove('1', 'certa');
+
+    expect(prisma.like.findMany.mock.calls[0][0]!.where).toEqual({
+      userId: '1',
+      post: { authorId: { not: '1' } },
+    });
+    expect(prisma.post.updateMany).toHaveBeenCalledWith({
+      where: { id: { in: ['p1', 'p2'] } },
+      data: { likesCount: { decrement: 1 } },
+    });
+    // Desconta antes de apagar (depois, as curtidas já teriam sumido).
+    expect(prisma.post.updateMany.mock.invocationCallOrder[0]).toBeLessThan(
+      prisma.user.delete.mock.invocationCallOrder[0],
+    );
   });
 
   it('remove com a senha errada → 400 (não 401) e não apaga', async () => {

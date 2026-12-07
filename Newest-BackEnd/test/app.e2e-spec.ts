@@ -308,6 +308,15 @@ describe('Newest (e2e)', () => {
     });
     let outroAparelho: string;
     let tokenNovo: string;
+    let postIdVivo: string;
+
+    it('a ana tem um post para a bia curtir', async () => {
+      const res = await as('ana')
+        .post('/posts')
+        .send({ title: 'fica', content: 'post que sobrevive' })
+        .expect(201);
+      postIdVivo = res.body.id;
+    });
 
     it('a bia entra num segundo aparelho', async () => {
       const res = await api()
@@ -347,12 +356,20 @@ describe('Newest (e2e)', () => {
     });
 
     it('com a senha certa a conta some, e o token para de valer', async () => {
+      // A bia curte um post da ana antes de sair: o contador tem que voltar.
+      await com(tokenNovo).patch(`/posts/${postIdVivo}/like`).expect(200);
+      const antes = await as('ana').get(`/posts/${postIdVivo}`).expect(200);
+
       await com(tokenNovo)
         .delete('/user/me')
         .send({ password: novaSenha })
         .expect(200);
       expect(await prisma.user.count({ where: { email: bia.email } })).toBe(0);
       await com(tokenNovo).get('/posts').expect(401);
+
+      const depois = await as('ana').get(`/posts/${postIdVivo}`).expect(200);
+      expect(antes.body.likes).toBe(1);
+      expect(depois.body.likes).toBe(0);
     });
   });
 });

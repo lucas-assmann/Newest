@@ -11,7 +11,7 @@ function prismaError(code: string) {
 
 function run(code: string) {
   const json = jest.fn();
-  const status = jest.fn(() => ({ json }));
+  const status = jest.fn((code: number) => ({ code, json }));
   const host = {
     switchToHttp: () => ({ getResponse: () => ({ status }) }),
   } as unknown as ArgumentsHost;

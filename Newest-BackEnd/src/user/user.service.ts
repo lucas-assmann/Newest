@@ -251,7 +251,22 @@ export class UserService {
       throw new BadRequestException('Senha incorreta');
     }
 
-    await this.prisma.user.delete({ where: { id: userId } });
+    // As curtidas somem junto com a conta (cascade), mas o contador fica no
+    // post: desconta antes, na mesma transação, nos posts de outras pessoas
+    // (os da própria conta também são apagados).
+    await this.prisma.$transaction(async (tx) => {
+      const likes = await tx.like.findMany({
+        where: { userId, post: { authorId: { not: userId } } },
+        select: { postId: true },
+      });
+      if (likes.length > 0) {
+        await tx.post.updateMany({
+          where: { id: { in: likes.map((like) => like.postId) } },
+          data: { likesCount: { decrement: 1 } },
+        });
+      }
+      await tx.user.delete({ where: { id: userId } });
+    });
     return { message: 'Conta removida' };
   }
 }
