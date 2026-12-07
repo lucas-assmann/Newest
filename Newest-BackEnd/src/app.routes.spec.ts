@@ -2,6 +2,7 @@ import './test-utils/test-env';
 
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { Prisma } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 import request from 'supertest';
 import { AppModule } from './app.module';
@@ -192,6 +193,24 @@ describe('rotas da API', () => {
         .get(`${url}?limit=999`)
         .set('Authorization', `Bearer ${token}`)
         .expect(400);
+    });
+  });
+
+  describe('erros do banco', () => {
+    it('cadastro repetido ao mesmo tempo (P2002) → 409, não 500', async () => {
+      prisma.user.findFirst.mockResolvedValueOnce(null);
+      prisma.user.findUnique.mockResolvedValueOnce(null);
+      prisma.user.create.mockRejectedValueOnce(
+        new Prisma.PrismaClientKnownRequestError('unique', {
+          code: 'P2002',
+          clientVersion: 'teste',
+        }),
+      );
+      const res = await request(app.getHttpServer())
+        .post('/user')
+        .send({ name: 'ana', email: 'ana@a.com', password: '123456' })
+        .expect(409);
+      expect(res.body.message).toBe('Esse registro já existe');
     });
   });
 });

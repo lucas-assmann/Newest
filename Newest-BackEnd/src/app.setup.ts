@@ -1,5 +1,6 @@
 import { INestApplication } from '@nestjs/common';
 import { ZodValidationPipe } from 'nestjs-zod';
+import { PrismaExceptionFilter } from './common/prisma-exception.filter';
 import { parseCorsOrigins } from './config/env';
 
 /** Configuração comum ao app de verdade (main.ts) e aos testes de rota. */
@@ -14,5 +15,7 @@ export function configureApp(app: INestApplication) {
     credentials: true,
   });
   app.useGlobalPipes(new ZodValidationPipe());
+  // Erros do banco (registro repetido, apagado...) viram 409/404, não 500.
+  app.useGlobalFilters(new PrismaExceptionFilter());
   app.enableShutdownHooks();
 }
