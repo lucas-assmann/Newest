@@ -7,6 +7,7 @@ import {
 import * as bcrypt from 'bcryptjs';
 import { AuthService } from 'src/auth/auth.service';
 import { ImageModerationService } from 'src/moderation/image-moderation.service';
+import { AdminService } from 'src/reports/admin';
 import { createPrismaMock, PrismaMock } from 'src/test-utils/prisma-mock';
 import { UserService } from './user.service';
 
@@ -14,6 +15,13 @@ const authMock = () =>
   ({
     issueToken: jest.fn().mockReturnValue('token-novo'),
   }) as unknown as AuthService;
+
+/** Moderação: só admin@newest.test. */
+const adminMock = () =>
+  ({
+    isAdminEmail: (email: string) =>
+      email.toLowerCase() === 'admin@newest.test',
+  }) as unknown as AdminService;
 
 describe('UserService', () => {
   let prisma: PrismaMock;
@@ -27,6 +35,7 @@ describe('UserService', () => {
       prisma,
       moderation as unknown as ImageModerationService,
       authMock(),
+      adminMock(),
     );
   });
 
@@ -76,6 +85,43 @@ describe('UserService', () => {
       await expect(service.update('1', { name: 'ana' })).rejects.toBeInstanceOf(
         ConflictException,
       );
+    });
+  });
+
+  describe('e-mail de moderação (ADMIN_EMAILS)', () => {
+    it('cadastro com e-mail de moderação → 409 e não cria a conta', async () => {
+      prisma.user.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.create({
+          name: 'ana',
+          email: 'Admin@Newest.test',
+          password: '123456',
+        }),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(prisma.user.create).not.toHaveBeenCalled();
+    });
+
+    it('trocar o próprio e-mail para um de moderação → 409 e não grava', async () => {
+      prisma.user.findFirst.mockResolvedValue(null);
+      prisma.user.findUnique.mockResolvedValue({ email: 'ana@a.com' } as any);
+
+      await expect(
+        service.update('1', { email: 'admin@newest.test' }),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(prisma.user.update).not.toHaveBeenCalled();
+    });
+
+    it('quem já modera salva o perfil mantendo o próprio e-mail', async () => {
+      prisma.user.findFirst.mockResolvedValue(null);
+      prisma.user.findUnique.mockResolvedValue({
+        email: 'admin@newest.test',
+      } as any);
+      prisma.user.update.mockResolvedValue({ id: '1' } as any);
+
+      await service.update('1', { email: 'ADMIN@newest.test', bio: 'oi' });
+
+      expect(prisma.user.update).toHaveBeenCalled();
     });
   });
 
@@ -133,6 +179,7 @@ describe('UserService (cobertura)', () => {
       prisma,
       moderation as unknown as ImageModerationService,
       authMock(),
+      adminMock(),
     );
   });
 
@@ -310,6 +357,7 @@ describe('UserService (moderação do avatar)', () => {
       prisma,
       moderation as unknown as ImageModerationService,
       authMock(),
+      adminMock(),
     );
     prisma.user.findUnique.mockResolvedValue(null);
     prisma.user.findFirst.mockResolvedValue(null);

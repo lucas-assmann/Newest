@@ -10,6 +10,7 @@ import { AuthService } from 'src/auth/auth.service';
 import { sameEmail } from 'src/common/email.schema';
 import { USERNAME_MESSAGE, USERNAME_PATTERN } from 'src/common/username';
 import { ImageModerationService } from 'src/moderation/image-moderation.service';
+import { AdminService } from 'src/reports/admin';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { CreateUserDto } from './dto/create-user.dto';
@@ -23,10 +24,28 @@ export class UserService {
     private prisma: PrismaService,
     private moderation: ImageModerationService,
     private auth: AuthService,
+    private admin: AdminService,
   ) {}
+
+  /**
+   * Quem modera é definido pelo e-mail (ADMIN_EMAILS), e o e-mail não é
+   * confirmado. Então ninguém pode cadastrar ou trocar para um e-mail de
+   * moderação: só a conta que já tem esse e-mail continua com ele. A mesma
+   * mensagem de "em uso" não revela quais e-mails são de moderação.
+   */
+  private assertNotAdminEmail(email: string, currentEmail?: string) {
+    const keepsOwnEmail =
+      currentEmail !== undefined &&
+      currentEmail.toLowerCase() === email.toLowerCase();
+    if (this.admin.isAdminEmail(email) && !keepsOwnEmail) {
+      throw new ConflictException('Email já está em uso');
+    }
+  }
 
   async create(createUserDto: CreateUserDto) {
     const { name, email, bio, password, avatar } = createUserDto;
+
+    this.assertNotAdminEmail(email);
 
     const emailExists = await this.prisma.user.findFirst({
       where: { email: sameEmail(email) },
@@ -104,6 +123,14 @@ export class UserService {
 
       if (emailExists) {
         throw new ConflictException('Email já está em uso');
+      }
+
+      if (this.admin.isAdminEmail(updateUserDto.email)) {
+        const own = await this.prisma.user.findUnique({
+          where: { id: userId },
+          select: { email: true },
+        });
+        this.assertNotAdminEmail(updateUserDto.email, own?.email);
       }
     }
 

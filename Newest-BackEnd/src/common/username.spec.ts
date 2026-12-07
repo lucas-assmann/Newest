@@ -30,7 +30,14 @@ describe('nome de usuário e menção', () => {
 
   describe('editar o perfil', () => {
     const prisma = createPrismaMock();
-    const service = new UserService(prisma, {} as any, {} as any);
+    const service = new UserService(
+      prisma,
+      {} as any,
+      {} as any,
+      {
+        isAdminEmail: () => false,
+      } as any,
+    );
 
     beforeEach(() => {
       prisma.user.findFirst.mockResolvedValue(null);

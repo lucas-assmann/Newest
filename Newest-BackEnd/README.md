@@ -60,7 +60,7 @@ Copie o [`.env.example`](./.env.example) para `.env` e preencha. A API **nem sob
 | `JWT_SECRET` | ✅ | Chave que assina os tokens de login (**mínimo 32 caracteres**) |
 | `CLOUDINARY_CLOUD_NAME` | ✅ | Conta do Cloudinary (a mesma do front). Só imagens dessa conta são aceitas |
 | `PORT` | | Porta da API (padrão `3000`) |
-| `ADMIN_EMAILS` | | E-mails de quem modera as denúncias, separados por vírgula |
+| `ADMIN_EMAILS` | | E-mails de quem modera as denúncias, separados por vírgula. Ninguém cadastra nem troca para esses e-mails: crie a conta antes de incluí-la aqui |
 | `CORS_ORIGINS` | | Endereços do front liberados, separados por vírgula (padrão: `localhost:8080` e o site na Vercel) |
 | `SIGHTENGINE_USER` · `SIGHTENGINE_SECRET` | | Moderação das imagens. **Sem elas, posts com imagem são recusados** |
 | `AUTH_RATE_LIMIT` | | Tentativas de login/cadastro por IP (padrão `5`) |
