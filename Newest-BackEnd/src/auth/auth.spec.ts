@@ -1,4 +1,6 @@
 import { ExecutionContext } from '@nestjs/common';
+import * as bcrypt from 'bcryptjs';
+import { AuthService } from './auth.service';
 import { Reflector } from '@nestjs/core';
 import { getCurrentUser } from './current-user.decorator';
 import { LoginSchema } from './dto/login.dto';
@@ -84,6 +86,24 @@ describe('autenticação', () => {
         false,
       );
       expect(LoginSchema.safeParse({ email: 'a@a.com' }).success).toBe(false);
+    });
+  });
+});
+
+describe('AuthService.login', () => {
+  it('acha a conta sem diferenciar maiúsculas (contas antigas com "Ana@...")', async () => {
+    const prisma = createPrismaMock();
+    prisma.user.findFirst.mockResolvedValue({
+      id: 'u1',
+      password: await bcrypt.hash('senha123', 4),
+    } as any);
+    const service = new AuthService(prisma, { sign: () => 'tk' } as any);
+
+    await expect(
+      service.login({ email: 'ana@x.com', password: 'senha123' }),
+    ).resolves.toEqual({ accessToken: 'tk' });
+    expect(prisma.user.findFirst.mock.calls[0][0]!.where).toEqual({
+      email: { equals: 'ana@x.com', mode: 'insensitive' },
     });
   });
 });

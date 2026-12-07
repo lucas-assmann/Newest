@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import * as bcrypt from 'bcryptjs';
 import { AuthService } from 'src/auth/auth.service';
+import { sameEmail } from 'src/common/email.schema';
 import { ImageModerationService } from 'src/moderation/image-moderation.service';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { ChangePasswordDto } from './dto/change-password.dto';
@@ -26,7 +27,9 @@ export class UserService {
   async create(createUserDto: CreateUserDto) {
     const { name, email, bio, password, avatar } = createUserDto;
 
-    const emailExists = await this.prisma.user.findUnique({ where: { email } });
+    const emailExists = await this.prisma.user.findFirst({
+      where: { email: sameEmail(email) },
+    });
 
     if (emailExists) {
       throw new ConflictException('Email já está em uso');
@@ -93,7 +96,7 @@ export class UserService {
     if (updateUserDto.email) {
       const emailExists = await this.prisma.user.findFirst({
         where: {
-          email: updateUserDto.email,
+          email: sameEmail(updateUserDto.email),
           NOT: { id: userId },
         },
       });

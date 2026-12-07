@@ -63,7 +63,7 @@ describe('UserService', () => {
 
   describe('conflitos de cadastro', () => {
     it('create com email em uso lança ConflictException (409, não 401)', async () => {
-      prisma.user.findUnique.mockResolvedValueOnce({ id: 'x' } as any);
+      prisma.user.findFirst.mockResolvedValueOnce({ id: 'x' } as any);
 
       await expect(
         service.create({ name: 'ana', email: 'a@a.com', password: '123456' }),
@@ -137,9 +137,8 @@ describe('UserService (cobertura)', () => {
   });
 
   it('create com nome em uso → 409', async () => {
-    prisma.user.findUnique
-      .mockResolvedValueOnce(null) // email livre
-      .mockResolvedValueOnce({ id: 'x' } as any); // nome em uso
+    prisma.user.findFirst.mockResolvedValueOnce(null); // email livre
+    prisma.user.findUnique.mockResolvedValueOnce({ id: 'x' } as any); // nome em uso
     await expect(
       service.create({ name: 'ana', email: 'a@a.com', password: '123456' }),
     ).rejects.toBeInstanceOf(ConflictException);
@@ -183,7 +182,7 @@ describe('UserService (cobertura)', () => {
       service.update('1', { email: 'b@b.com' }),
     ).rejects.toBeInstanceOf(ConflictException);
     expect(prisma.user.findFirst.mock.calls[0][0]!.where).toEqual({
-      email: 'b@b.com',
+      email: { equals: 'b@b.com', mode: 'insensitive' },
       NOT: { id: '1' },
     });
     expect(prisma.user.update).not.toHaveBeenCalled();

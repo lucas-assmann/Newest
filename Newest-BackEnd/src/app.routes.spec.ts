@@ -39,7 +39,7 @@ describe('rotas da API', () => {
   afterAll(() => app.close());
 
   async function login() {
-    prisma.user.findUnique.mockResolvedValueOnce({
+    prisma.user.findFirst.mockResolvedValueOnce({
       id: 'u1',
       password: await bcrypt.hash('senha123', 4),
     } as any);
@@ -76,7 +76,7 @@ describe('rotas da API', () => {
     });
 
     it('usuário inexistente → 401', async () => {
-      prisma.user.findUnique.mockResolvedValueOnce(null);
+      prisma.user.findFirst.mockResolvedValueOnce(null);
 
       await request(app.getHttpServer())
         .post('/auth/login')
