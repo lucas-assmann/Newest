@@ -1,13 +1,19 @@
-import { render, screen } from "@testing-library/react"
-import { describe, expect, it } from "vitest"
+import { screen } from "@testing-library/react"
+import { describe, expect, it, vi } from "vitest"
+import { fakeApi, renderWithQuery } from "@/test-utils/render"
 import { RegisterSchema } from "@/schemas/register.schemas"
 import { renderContentWithMentions } from "./render-mentions"
 import { MENTION_TYPING } from "./username"
 
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }))
+
 describe("nome de usuário e menção (front)", () => {
-  it("destaca menções com acento inteiras", () => {
-    render(<p>{renderContentWithMentions("oi @TIAGÃO, tudo bem?")}</p>)
-    expect(screen.getByText("@TIAGÃO")).toHaveClass("font-bold")
+  it("destaca menções com acento inteiras, como link para o perfil", () => {
+    fakeApi(() => ({ data: { id: "eu", name: "eu" } }))
+    renderWithQuery(<p>{renderContentWithMentions("oi @TIAGÃO, tudo bem?")}</p>)
+    const mention = screen.getByText("@TIAGÃO")
+    expect(mention).toHaveClass("font-bold", "cursor-pointer")
+    expect(mention).toHaveAttribute("role", "link")
   })
 
   it("o autocompletar reconhece a menção com acento sendo digitada", () => {

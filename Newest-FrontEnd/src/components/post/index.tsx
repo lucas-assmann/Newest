@@ -19,6 +19,7 @@ import { getAvatarUrl } from "@/lib/avatar";
 import { formatCount, formatDate } from "@/lib/format";
 import { queryKeys } from "@/lib/query-keys";
 import { renderContentWithMentions } from "@/lib/render-mentions";
+import UserHoverCard from "@/components/user-hover-card";
 import { cn } from "@/lib/utils";
 import { deletePost } from '@/services/post.service';
 import { PostDTO } from "@/types/Post.types";
@@ -100,14 +101,18 @@ export default function Post({ post, clickable = true, fullDate = false }: PostP
       >
         <header className="flex items-start justify-between mb-5">
           <div className="flex items-center gap-3">
-            {/* eslint-disable-next-line @next/next/no-img-element -- avatar do Cloudinary, já otimizado */}
-            <img
-              src={getAvatarUrl(author.avatar)}
-              alt={author.name}
-              className="rounded-full object-cover ring-2 ring-background w-10 h-10"
-            />
+            <UserHoverCard userId={author.id} label={`Perfil de ${author.name}`} className="shrink-0 rounded-full">
+              {/* eslint-disable-next-line @next/next/no-img-element -- avatar do Cloudinary, já otimizado */}
+              <img
+                src={getAvatarUrl(author.avatar)}
+                alt=""
+                className="rounded-full object-cover ring-2 ring-background w-10 h-10 transition-opacity hover:opacity-85"
+              />
+            </UserHoverCard>
             <div className="flex flex-col gap-1">
-              <span className="font-bold text-sm flex items-center gap-2">{author.name}</span>
+              <UserHoverCard userId={author.id} className="w-fit font-bold text-sm hover:underline">
+                {author.name}
+              </UserHoverCard>
               <div className="flex items-center gap-1.5 text-muted-foreground">
                 <Clock className="h-3 w-3" />
                 <span className="text-xs">

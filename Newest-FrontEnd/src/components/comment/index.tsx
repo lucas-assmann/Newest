@@ -15,6 +15,7 @@ import { getAvatarUrl } from '@/lib/avatar';
 import { formatDate } from '@/lib/format';
 import { queryKeys } from '@/lib/query-keys';
 import { renderContentWithMentions } from "@/lib/render-mentions";
+import UserHoverCard from "@/components/user-hover-card";
 import { cn } from '@/lib/utils';
 import { deleteComment } from '@/services/comment.service';
 import { CommentDTO } from '@/types/Comment.types';
@@ -65,17 +66,21 @@ export default function Comment({ comment }: { comment: CommentDTO }) {
       )}
 
       <div className="flex gap-3 p-4 bg-card rounded-lg border border-border hover:bg-accent/50 transition-colors">
-        {/* eslint-disable-next-line @next/next/no-img-element -- avatar do Cloudinary */}
-        <img
-          src={getAvatarUrl(author.avatar)}
-          alt={author.name}
-          className="w-10 h-10 rounded-full object-cover ring-2 ring-background"
-        />
+        <UserHoverCard userId={author.id} label={`Perfil de ${author.name}`} className="shrink-0 self-start rounded-full">
+          {/* eslint-disable-next-line @next/next/no-img-element -- avatar do Cloudinary */}
+          <img
+            src={getAvatarUrl(author.avatar)}
+            alt=""
+            className="w-10 h-10 rounded-full object-cover ring-2 ring-background transition-opacity hover:opacity-85"
+          />
+        </UserHoverCard>
 
         <div className="flex-1 min-w-0">
           <div className="flex items-start justify-between gap-2">
             <div>
-              <p className="font-semibold text-sm">{author.name}</p>
+              <UserHoverCard userId={author.id} className="block w-fit font-semibold text-sm hover:underline">
+                {author.name}
+              </UserHoverCard>
               <p className="text-xs text-muted-foreground">
                 {formatDate(createdAt)}
                 {editedAt && " · editado"}
