@@ -129,6 +129,28 @@ describe('limites de requisições', () => {
     await comment('escreve').expect(429);
   });
 
+  it('escrita: o limite é da conta, somando todas as rotas que gravam', async () => {
+    await comment('varias-rotas').expect(400);
+    await request(app.getHttpServer())
+      .post('/posts')
+      .set('Authorization', bearer('varias-rotas'))
+      .send({})
+      .expect(400); // esgotou a escrita (2), mesmo em rotas diferentes
+    await request(app.getHttpServer())
+      .post('/reports')
+      .set('Authorization', bearer('varias-rotas'))
+      .send({})
+      .expect(429);
+  });
+
+  it('geral: o limite é da conta, somando todas as rotas', async () => {
+    prisma.notification.count.mockResolvedValue(0);
+    await unread('geral-rotas').expect(200);
+    await unread('geral-rotas').expect(200);
+    await comment('geral-rotas').expect(400); // 3 de 3 no geral
+    await unread('geral-rotas').expect(429);
+  });
+
   it('escrita: ler continua liberado para quem bateu o limite de escrita', async () => {
     prisma.notification.count.mockResolvedValue(0);
     await comment('le-depois').expect(400);

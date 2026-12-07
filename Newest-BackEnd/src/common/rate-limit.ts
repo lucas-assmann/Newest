@@ -45,6 +45,17 @@ const byIp = (req: Req) =>
 /** Conta logada (o JwtAuthGuard roda antes e preenche req.user). */
 const byUser = (req: Req) => Promise.resolve(`user:${req.user?.id}`);
 
+/**
+ * Chave dos limites por conta: só o nome do limite e a conta. A chave padrão
+ * do throttler inclui o controller e o método, o que daria um contador por
+ * rota (10 posts + 10 comentários + 10 denúncias por minuto, e assim por diante).
+ */
+const perAccountKey = (
+  _context: ExecutionContext,
+  tracker: string,
+  throttlerName: string,
+) => `${throttlerName}:${tracker}`;
+
 export function rateLimitThrottlers(config: ConfigService): ThrottlerOptions[] {
   const minute = (key: string) => config.getOrThrow<number>(key) * 1000;
   return [
@@ -60,6 +71,7 @@ export function rateLimitThrottlers(config: ConfigService): ThrottlerOptions[] {
       limit: config.getOrThrow<number>('USER_RATE_LIMIT'),
       ttl: 60_000,
       getTracker: byUser,
+      generateKey: perAccountKey,
       // Rotas públicas (sem conta) ficam de fora: login/cadastro têm o `auth`.
       skipIf: (ctx) => !userId(ctx),
     },
@@ -68,6 +80,7 @@ export function rateLimitThrottlers(config: ConfigService): ThrottlerOptions[] {
       limit: config.getOrThrow<number>('WRITE_RATE_LIMIT'),
       ttl: 60_000,
       getTracker: byUser,
+      generateKey: perAccountKey,
       skipIf: (ctx) => kindOf(ctx) !== WRITE_THROTTLER || !userId(ctx),
     },
   ];
