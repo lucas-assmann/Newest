@@ -35,7 +35,18 @@ describe('cloudinaryUrl', () => {
     ['http sem s', 'http://res.cloudinary.com/newest/image/upload/x.jpg'],
     ['outro site', 'https://site-qualquer.com/newest/image/upload/x.jpg'],
     ['javascript:', 'javascript:alert(1)'],
-  ])('recusa %s', (_, url) => {
+    [
+      'outra conta escondida com ..',
+      'https://res.cloudinary.com/newest/image/upload/../../outra/image/upload/x.jpg',
+    ],
+    [
+      'outra conta escondida com %2e%2e',
+      'https://res.cloudinary.com/newest/image/upload/%2e%2e/%2e%2e/outra/image/upload/x.jpg',
+    ],
+    [
+      'outra conta escondida com barra invertida',
+      'https://res.cloudinary.com/newest/image/upload/..\\..\\outra/image/upload/x.jpg',
+    ],  ])('recusa %s', (_, url) => {
     const result = schema.safeParse(url);
     expect(result.success).toBe(false);
     expect(result.error?.issues[0].message).toBe('Imagem inválida');
