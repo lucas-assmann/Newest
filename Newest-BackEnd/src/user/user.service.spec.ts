@@ -5,16 +5,22 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import * as bcrypt from 'bcryptjs';
+import { ImageModerationService } from 'src/moderation/image-moderation.service';
 import { createPrismaMock, PrismaMock } from 'src/test-utils/prisma-mock';
 import { UserService } from './user.service';
 
 describe('UserService', () => {
   let prisma: PrismaMock;
   let service: UserService;
+  let moderation: { assertSafe: jest.Mock };
 
   beforeEach(() => {
     prisma = createPrismaMock();
-    service = new UserService(prisma);
+    moderation = { assertSafe: jest.fn().mockResolvedValue(undefined) };
+    service = new UserService(
+      prisma,
+      moderation as unknown as ImageModerationService,
+    );
   });
 
   describe('dados públicos', () => {
@@ -105,10 +111,15 @@ describe('UserService', () => {
 describe('UserService (cobertura)', () => {
   let prisma: PrismaMock;
   let service: UserService;
+  let moderation: { assertSafe: jest.Mock };
 
   beforeEach(() => {
     prisma = createPrismaMock();
-    service = new UserService(prisma);
+    moderation = { assertSafe: jest.fn().mockResolvedValue(undefined) };
+    service = new UserService(
+      prisma,
+      moderation as unknown as ImageModerationService,
+    );
   });
 
   it('create com nome em uso → 409', async () => {
@@ -205,5 +216,70 @@ describe('UserService (cobertura)', () => {
       message: 'Conta removida',
     });
     expect(prisma.user.delete).toHaveBeenCalledWith({ where: { id: '1' } });
+  });
+});
+
+describe('UserService (moderação do avatar)', () => {
+  let prisma: PrismaMock;
+  let service: UserService;
+  let moderation: { assertSafe: jest.Mock };
+  const avatar = 'https://res.cloudinary.com/demo/image/upload/v1/eu.jpg';
+  const novo = { name: 'ana', email: 'a@a.com', password: '123456' };
+
+  beforeEach(() => {
+    prisma = createPrismaMock();
+    moderation = { assertSafe: jest.fn().mockResolvedValue(undefined) };
+    service = new UserService(
+      prisma,
+      moderation as unknown as ImageModerationService,
+    );
+    prisma.user.findUnique.mockResolvedValue(null);
+    prisma.user.findFirst.mockResolvedValue(null);
+  });
+
+  it('cadastro com avatar passa pela moderação antes de criar', async () => {
+    prisma.user.create.mockResolvedValue({ id: '1' } as any);
+    await service.create({ ...novo, avatar });
+    expect(moderation.assertSafe).toHaveBeenCalledWith(
+      [avatar],
+      'O avatar contém conteúdo não permitido',
+    );
+  });
+
+  it('cadastro com avatar impróprio não cria a conta', async () => {
+    moderation.assertSafe.mockRejectedValue(new BadRequestException('x'));
+    await expect(service.create({ ...novo, avatar })).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+    expect(prisma.user.create).not.toHaveBeenCalled();
+  });
+
+  it('cadastro sem avatar não chama a moderação', async () => {
+    prisma.user.create.mockResolvedValue({ id: '1' } as any);
+    await service.create(novo);
+    expect(moderation.assertSafe).not.toHaveBeenCalled();
+  });
+
+  it('trocar o avatar passa pela moderação; impróprio não grava', async () => {
+    prisma.user.findUnique.mockResolvedValue({ avatar: 'antigo' } as any);
+    moderation.assertSafe.mockRejectedValue(new BadRequestException('x'));
+    await expect(service.update('1', { avatar })).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+    expect(prisma.user.update).not.toHaveBeenCalled();
+  });
+
+  it('mandar o mesmo avatar de novo não gasta verificação', async () => {
+    prisma.user.findUnique.mockResolvedValue({ avatar } as any);
+    prisma.user.update.mockResolvedValue({ id: '1' } as any);
+    await service.update('1', { avatar, bio: 'oi' });
+    expect(moderation.assertSafe).not.toHaveBeenCalled();
+    expect(prisma.user.update).toHaveBeenCalled();
+  });
+
+  it('editar só a bio não chama a moderação', async () => {
+    prisma.user.update.mockResolvedValue({ id: '1' } as any);
+    await service.update('1', { bio: 'oi' });
+    expect(moderation.assertSafe).not.toHaveBeenCalled();
   });
 });

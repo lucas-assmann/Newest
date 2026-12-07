@@ -1,6 +1,7 @@
 import { NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Prisma } from '@prisma/client';
+import { ImageModerationService } from 'src/moderation/image-moderation.service';
 import { NotificationService } from 'src/notification/notification.service';
 import { createPrismaMock, PrismaMock } from 'src/test-utils/prisma-mock';
 import { PostsService } from './posts.service';
@@ -19,7 +20,9 @@ describe('PostsService.toggleLike', () => {
     } as any);
     service = new PostsService(
       prisma,
-      { get: () => undefined } as unknown as ConfigService,
+      new ImageModerationService({
+        get: () => undefined,
+      } as unknown as ConfigService),
       new NotificationService(prisma),
     );
   });

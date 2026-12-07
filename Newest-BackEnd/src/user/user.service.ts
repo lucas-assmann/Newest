@@ -6,14 +6,20 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import * as bcrypt from 'bcryptjs';
+import { ImageModerationService } from 'src/moderation/image-moderation.service';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 
+const AVATAR_RECUSADO = 'O avatar contém conteúdo não permitido';
+
 @Injectable()
 export class UserService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private moderation: ImageModerationService,
+  ) {}
 
   async create(createUserDto: CreateUserDto) {
     const { name, email, bio, password, avatar } = createUserDto;
@@ -28,6 +34,10 @@ export class UserService {
 
     if (nameExists) {
       throw new ConflictException('Nome de usuário já está em uso');
+    }
+
+    if (avatar) {
+      await this.moderation.assertSafe([avatar], AVATAR_RECUSADO);
     }
 
     const hashPassword = await bcrypt.hash(password, 10);
@@ -101,6 +111,20 @@ export class UserService {
 
       if (nameExists) {
         throw new ConflictException('Nome de usuário já está em uso');
+      }
+    }
+
+    // Só verifica o avatar se ele mudou (cada verificação gasta cota).
+    if (updateUserDto.avatar) {
+      const current = await this.prisma.user.findUnique({
+        where: { id: userId },
+        select: { avatar: true },
+      });
+      if (current?.avatar !== updateUserDto.avatar) {
+        await this.moderation.assertSafe(
+          [updateUserDto.avatar],
+          AVATAR_RECUSADO,
+        );
       }
     }
 

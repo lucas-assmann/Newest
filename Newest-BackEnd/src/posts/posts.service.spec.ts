@@ -5,6 +5,7 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { ImageModerationService } from 'src/moderation/image-moderation.service';
 import { NotificationService } from 'src/notification/notification.service';
 import { createPrismaMock, PrismaMock } from 'src/test-utils/prisma-mock';
 import { CreatePostSchema } from './dto/create-post.dto';
@@ -28,7 +29,11 @@ describe('PostsService', () => {
 
   function makeService(env: Record<string, string> = {}) {
     const config = { get: (key: string) => env[key] } as ConfigService;
-    return new PostsService(prisma, config, new NotificationService(prisma));
+    return new PostsService(
+      prisma,
+      new ImageModerationService(config),
+      new NotificationService(prisma),
+    );
   }
 
   const creds = { SIGHTENGINE_USER: 'u', SIGHTENGINE_SECRET: 's3cr3t' };
@@ -169,7 +174,11 @@ describe('PostsService (cobertura)', () => {
   beforeEach(() => {
     prisma = createPrismaMock();
     const config = { get: () => undefined } as unknown as ConfigService;
-    service = new PostsService(prisma, config, new NotificationService(prisma));
+    service = new PostsService(
+      prisma,
+      new ImageModerationService(config),
+      new NotificationService(prisma),
+    );
   });
 
   const row = {
@@ -226,7 +235,11 @@ describe('PostsService.update (editar post)', () => {
   beforeEach(() => {
     prisma = createPrismaMock();
     const config = { get: () => undefined } as unknown as ConfigService;
-    service = new PostsService(prisma, config, new NotificationService(prisma));
+    service = new PostsService(
+      prisma,
+      new ImageModerationService(config),
+      new NotificationService(prisma),
+    );
     prisma.post.update.mockResolvedValue({
       id: 'p1',
       likes: [],

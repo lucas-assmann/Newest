@@ -1,12 +1,8 @@
 import {
-  BadRequestException,
   ForbiddenException,
   Injectable,
-  Logger,
   NotFoundException,
-  ServiceUnavailableException,
 } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { NotificationType, Prisma } from '@prisma/client';
 import {
   newestFirst,
@@ -14,80 +10,20 @@ import {
   Pagination,
   toPage,
 } from 'src/common/pagination';
+import { ImageModerationService } from 'src/moderation/image-moderation.service';
 import { NotificationService } from 'src/notification/notification.service';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { CreatePostDto } from './dto/create-post.dto';
 import { UpdatePostDto } from './dto/update-post.dto';
 import { postSelect, toPostDto } from './post.mapper';
 
-/** Parte da resposta do Sightengine que usamos. */
-interface SightengineResponse {
-  status?: string;
-  error?: { message?: string };
-  nudity?: { raw?: number; partial?: number };
-  violence?: { prob?: number };
-}
-
 @Injectable()
 export class PostsService {
-  private readonly logger = new Logger(PostsService.name);
-
   constructor(
     private prisma: PrismaService,
-    private configService: ConfigService,
+    private moderation: ImageModerationService,
     private notifications: NotificationService,
   ) {}
-
-  /**
-   * Verifica a imagem no Sightengine. Se a verificação não puder ser feita
-   * (sem credenciais, erro de rede ou resposta de falha), RECUSA o post:
-   * nunca publica uma imagem que não foi verificada.
-   */
-  private async isImageSafe(imageUrl: string): Promise<boolean> {
-    const apiUser = this.configService.get<string>('SIGHTENGINE_USER');
-    const apiSecret = this.configService.get<string>('SIGHTENGINE_SECRET');
-    const unavailable = new ServiceUnavailableException(
-      'Não foi possível verificar as imagens agora. Tente novamente mais tarde.',
-    );
-
-    if (!apiUser || !apiSecret) {
-      this.logger.error('SIGHTENGINE_USER/SIGHTENGINE_SECRET não configurados');
-      throw unavailable;
-    }
-
-    let data: SightengineResponse;
-    try {
-      // POST com o segredo no corpo, para ele não aparecer em logs de URL.
-      const response = await fetch(
-        'https://api.sightengine.com/1.0/check.json',
-        {
-          method: 'POST',
-          body: new URLSearchParams({
-            url: imageUrl,
-            models: 'nudity,violence',
-            api_user: apiUser,
-            api_secret: apiSecret,
-          }),
-        },
-      );
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      data = (await response.json()) as SightengineResponse;
-    } catch (error) {
-      this.logger.error(`Falha ao chamar o Sightengine: ${String(error)}`);
-      throw unavailable;
-    }
-
-    if (data?.status !== 'success') {
-      this.logger.error(`Sightengine respondeu falha: ${data?.error?.message}`);
-      throw unavailable;
-    }
-
-    return !(
-      (data.nudity?.raw ?? 0) > 0.5 ||
-      (data.nudity?.partial ?? 0) > 0.7 ||
-      (data.violence?.prob ?? 0) > 0.7
-    );
-  }
 
   /** Estado do like depois da operação (também usado após um clique duplo). */
   private async likeState(postId: string, userId: string) {
@@ -207,17 +143,10 @@ export class PostsService {
   }
 
   async create(createPostDto: CreatePostDto, userId: string) {
-    if (createPostDto.images && createPostDto.images.length > 0) {
-      const results = await Promise.all(
-        createPostDto.images.map((url) => this.isImageSafe(url)),
-      );
-
-      if (results.some((safe) => !safe)) {
-        throw new BadRequestException(
-          'Uma ou mais imagens contêm conteúdo não permitido',
-        );
-      }
-    }
+    await this.moderation.assertSafe(
+      createPostDto.images ?? [],
+      'Uma ou mais imagens contêm conteúdo não permitido',
+    );
 
     const post = await this.prisma.post.create({
       data: { ...createPostDto, authorId: userId },
