@@ -15,19 +15,25 @@ export class AuthService {
   ) {}
 
   async login({ email, password }: LoginDto) {
-    const user = await this.prisma.user.findFirst({
+    // Contas antigas podem ter o mesmo e-mail com maiúsculas diferentes
+    // ("Ana@x.com" e "ana@x.com"). Com findFirst, uma delas nunca mais
+    // entraria; então a senha é conferida em cada uma, a de e-mail igual primeiro.
+    const candidates = await this.prisma.user.findMany({
       where: { email: sameEmail(email) },
-      select: { id: true, password: true },
+      select: { id: true, email: true, password: true },
     });
+    candidates.sort(
+      (a, b) => Number(b.email === email) - Number(a.email === email),
+    );
 
-    // Mesma mensagem para email e senha errados (não revela quem tem conta).
-    const passwordMatch =
-      user && (await bcrypt.compare(password, user.password));
-    if (!user || !passwordMatch) {
-      throw new UnauthorizedException('Email ou senha inválidos');
+    for (const user of candidates) {
+      if (await bcrypt.compare(password, user.password)) {
+        return { accessToken: this.issueToken(user) };
+      }
     }
 
-    return { accessToken: this.issueToken(user) };
+    // Mesma mensagem para email e senha errados (não revela quem tem conta).
+    throw new UnauthorizedException('Email ou senha inválidos');
   }
 
   /** Token de login: id da conta + marca da senha atual. */

@@ -41,7 +41,7 @@ describe('limites de requisições', () => {
       .send({ email: 'ana@a.com', password: 'errada1' });
 
   it('login: depois de 2 tentativas do mesmo IP, a 3ª dá 429 com mensagem em português', async () => {
-    prisma.user.findUnique.mockResolvedValue(null);
+    prisma.user.findMany.mockResolvedValue([]);
 
     await login('10.0.0.1').expect(401);
     await login('10.0.0.1').expect(401);
@@ -53,7 +53,7 @@ describe('limites de requisições', () => {
   });
 
   it('o bloqueio é por IP: outra pessoa (outro IP) continua conseguindo', async () => {
-    prisma.user.findUnique.mockResolvedValue(null);
+    prisma.user.findMany.mockResolvedValue([]);
     await login('10.0.0.2').expect(401);
   });
 

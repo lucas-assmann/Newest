@@ -93,17 +93,62 @@ describe('autenticação', () => {
 describe('AuthService.login', () => {
   it('acha a conta sem diferenciar maiúsculas (contas antigas com "Ana@...")', async () => {
     const prisma = createPrismaMock();
-    prisma.user.findFirst.mockResolvedValue({
-      id: 'u1',
-      password: await bcrypt.hash('senha123', 4),
-    } as any);
+    prisma.user.findMany.mockResolvedValue([
+      {
+        id: 'u1',
+        email: 'Ana@x.com',
+        password: await bcrypt.hash('senha123', 4),
+      },
+    ] as any);
     const service = new AuthService(prisma, { sign: () => 'tk' } as any);
 
     await expect(
       service.login({ email: 'ana@x.com', password: 'senha123' }),
     ).resolves.toEqual({ accessToken: 'tk' });
-    expect(prisma.user.findFirst.mock.calls[0][0]!.where).toEqual({
+    expect(prisma.user.findMany.mock.calls[0][0]!.where).toEqual({
       email: { equals: 'ana@x.com', mode: 'insensitive' },
     });
+  });
+
+  it('com duas contas que só diferem em maiúsculas, cada uma entra com a própria senha', async () => {
+    const prisma = createPrismaMock();
+    prisma.user.findMany.mockResolvedValue([
+      {
+        id: 'maiuscula',
+        email: 'Ana@x.com',
+        password: await bcrypt.hash('senhaA', 4),
+      },
+      {
+        id: 'minuscula',
+        email: 'ana@x.com',
+        password: await bcrypt.hash('senhaB', 4),
+      },
+    ] as any);
+    const sign = jest.fn((payload: { sub: string }) => payload.sub);
+    const service = new AuthService(prisma, { sign } as any);
+
+    await expect(
+      service.login({ email: 'ana@x.com', password: 'senhaB' }),
+    ).resolves.toEqual({ accessToken: 'minuscula' });
+    await expect(
+      service.login({ email: 'ana@x.com', password: 'senhaA' }),
+    ).resolves.toEqual({ accessToken: 'maiuscula' });
+  });
+
+  it('senha errada ou e-mail sem conta → 401 com a mesma mensagem', async () => {
+    const prisma = createPrismaMock();
+    const service = new AuthService(prisma, { sign: () => 'tk' } as any);
+
+    prisma.user.findMany.mockResolvedValue([]);
+    await expect(
+      service.login({ email: 'ninguem@x.com', password: 'x' }),
+    ).rejects.toThrow('Email ou senha inválidos');
+
+    prisma.user.findMany.mockResolvedValue([
+      { id: 'u1', email: 'ana@x.com', password: await bcrypt.hash('certa', 4) },
+    ] as any);
+    await expect(
+      service.login({ email: 'ana@x.com', password: 'errada' }),
+    ).rejects.toThrow('Email ou senha inválidos');
   });
 });

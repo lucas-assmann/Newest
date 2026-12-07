@@ -46,7 +46,8 @@ describe('cloudinaryUrl', () => {
     [
       'outra conta escondida com barra invertida',
       'https://res.cloudinary.com/newest/image/upload/..\\..\\outra/image/upload/x.jpg',
-    ],  ])('recusa %s', (_, url) => {
+    ],
+  ])('recusa %s', (_, url) => {
     const result = schema.safeParse(url);
     expect(result.success).toBe(false);
     expect(result.error?.issues[0].message).toBe('Imagem inválida');
