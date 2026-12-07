@@ -4,6 +4,10 @@ const envSchema = z.object({
   DATABASE_URL: z.string().min(1),
   JWT_SECRET: z.string().min(1),
   PORT: z.coerce.number().int().positive().default(3000),
+  /** Conta do Cloudinary: só imagens dela são aceitas (avatar e posts). */
+  CLOUDINARY_CLOUD_NAME: z
+    .string()
+    .regex(/^[A-Za-z0-9_-]+$/, 'nome da conta inválido'),
   /** Origens liberadas no CORS, separadas por vírgula. */
   CORS_ORIGINS: z.string().optional(),
   /** Sem elas, posts com imagem são recusados (a moderação não roda). */

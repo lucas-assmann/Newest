@@ -56,13 +56,14 @@ Copie o [`.env.example`](./.env.example) para `.env` e preencha. A API **nem sob
 |---|---|---|
 | `DATABASE_URL` | ✅ | Conexão com o PostgreSQL |
 | `JWT_SECRET` | ✅ | Chave que assina os tokens de login |
+| `CLOUDINARY_CLOUD_NAME` | ✅ | Conta do Cloudinary (a mesma do front). Só imagens dessa conta são aceitas |
 | `PORT` | | Porta da API (padrão `3000`) |
 | `CORS_ORIGINS` | | Endereços do front liberados, separados por vírgula (padrão: `localhost:8080` e o site na Vercel) |
 | `SIGHTENGINE_USER` · `SIGHTENGINE_SECRET` | | Moderação das imagens. **Sem elas, posts com imagem são recusados** |
 | `AUTH_RATE_LIMIT` | | Tentativas de login/cadastro por IP (padrão `5`) |
 | `AUTH_RATE_TTL_SECONDS` | | Janela desse limite, em segundos (padrão `60`) |
 
-As imagens não passam pela API: o front envia direto ao **Cloudinary** e a API só recebe a URL, que precisa começar com `https://res.cloudinary.com/.../image/upload/`.
+As imagens não passam pela API: o front envia direto ao **Cloudinary** e a API só recebe a URL, que precisa começar com `https://res.cloudinary.com/<CLOUDINARY_CLOUD_NAME>/image/upload/`. Links de outros sites ou de outras contas do Cloudinary são recusados.
 
 > 💡 **Use um banco só para desenvolver.** Guarde a URL dele em `.env.development.local` (fora do git). É de lá que os testes e2e leem o banco, e eles se recusam a rodar se a URL for a mesma do `.env`.
 

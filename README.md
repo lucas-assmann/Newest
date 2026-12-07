@@ -120,6 +120,7 @@ npm run start:dev           # http://localhost:3000
 |---|---|
 | `DATABASE_URL` | Conexão com o PostgreSQL |
 | `JWT_SECRET` | Chave que assina os tokens de login |
+| `CLOUDINARY_CLOUD_NAME` | Conta do Cloudinary (a mesma do front); só imagens dela são aceitas |
 | `SIGHTENGINE_USER` · `SIGHTENGINE_SECRET` | Moderação das imagens dos posts (sem elas, posts com imagem são recusados) |
 | `CORS_ORIGINS` | Endereços do front liberados (padrão inclui `http://localhost:8080`) |
 | `PORT` | Porta da API (padrão `3000`) |

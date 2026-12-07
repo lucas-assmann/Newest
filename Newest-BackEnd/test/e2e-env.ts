@@ -25,3 +25,4 @@ process.env.NODE_ENV = 'test';
 process.env.DATABASE_URL = url;
 process.env.JWT_SECRET = 'segredo-de-teste-e2e';
 process.env.CORS_ORIGINS = 'http://localhost:8080';
+process.env.CLOUDINARY_CLOUD_NAME = 'demo';

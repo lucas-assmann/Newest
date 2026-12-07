@@ -1,11 +1,25 @@
 import { parseCorsOrigins, validateEnv } from './env';
 
-const base = { DATABASE_URL: 'postgresql://x', JWT_SECRET: 's' };
+const base = {
+  DATABASE_URL: 'postgresql://x',
+  JWT_SECRET: 's',
+  CLOUDINARY_CLOUD_NAME: 'newest',
+};
 
 describe('validateEnv', () => {
   it('falha ao subir se faltar DATABASE_URL ou JWT_SECRET, dizendo qual', () => {
-    expect(() => validateEnv({ JWT_SECRET: 's' })).toThrow(/DATABASE_URL/);
-    expect(() => validateEnv({ DATABASE_URL: 'x' })).toThrow(/JWT_SECRET/);
+    const { DATABASE_URL, JWT_SECRET, ...rest } = base;
+    expect(() => validateEnv({ ...rest, JWT_SECRET })).toThrow(/DATABASE_URL/);
+    expect(() => validateEnv({ ...rest, DATABASE_URL })).toThrow(/JWT_SECRET/);
+  });
+
+  it('falha ao subir sem CLOUDINARY_CLOUD_NAME ou com nome estranho', () => {
+    const semConta: Record<string, unknown> = { ...base };
+    delete semConta.CLOUDINARY_CLOUD_NAME;
+    expect(() => validateEnv(semConta)).toThrow(/CLOUDINARY_CLOUD_NAME/);
+    expect(() =>
+      validateEnv({ ...base, CLOUDINARY_CLOUD_NAME: 'a/../b' }),
+    ).toThrow(/CLOUDINARY_CLOUD_NAME/);
   });
 
   it('aceita o mínimo e põe PORT 3000 por padrão', () => {
