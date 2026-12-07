@@ -1,7 +1,7 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, MoreVertical, Pencil, Trash2 } from 'lucide-react';
+import { AlertTriangle, Heart, MoreVertical, Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import {
   DropdownMenu,
@@ -10,10 +10,12 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown";
 import { useCurrentUser } from '@/hooks/useCurrentUser';
+import { useLikeComment } from '@/hooks/useLikeComment';
 import { getAvatarUrl } from '@/lib/avatar';
 import { formatDate } from '@/lib/format';
 import { queryKeys } from '@/lib/query-keys';
 import { renderContentWithMentions } from "@/lib/render-mentions";
+import { cn } from '@/lib/utils';
 import { deleteComment } from '@/services/comment.service';
 import { CommentDTO } from '@/types/Comment.types';
 import { CommentEditor } from "../comment-editor";
@@ -24,7 +26,8 @@ export default function Comment({ comment }: { comment: CommentDTO }) {
   const queryClient = useQueryClient();
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [editing, setEditing] = useState(false);
-  const { id, content, author, createdAt, postId, editedAt } = comment;
+  const { id, content, author, createdAt, postId, editedAt, likesCount, isLiked } = comment;
+  const like = useLikeComment(comment);
 
   const isOwner = currentUser?.id === author.id;
 
@@ -100,6 +103,21 @@ export default function Comment({ comment }: { comment: CommentDTO }) {
           ) : (
             <p className="text-sm mt-2 wrap-break-words">{renderContentWithMentions(content)}</p>
           )}
+
+          <button
+            type="button"
+            onClick={() => like.mutate()}
+            disabled={like.isPending}
+            aria-label={isLiked ? "Descurtir comentário" : "Curtir comentário"}
+            aria-pressed={isLiked}
+            className={cn(
+              "mt-2 inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs transition-colors cursor-pointer",
+              isLiked ? "text-red-500" : "text-muted-foreground hover:bg-accent",
+            )}
+          >
+            <Heart className={cn("h-3.5 w-3.5", isLiked && "fill-red-500")} />
+            {likesCount > 0 && <span>{likesCount}</span>}
+          </button>
         </div>
       </div>
     </>

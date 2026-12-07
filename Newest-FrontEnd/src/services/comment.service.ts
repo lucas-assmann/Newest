@@ -24,6 +24,18 @@ export const updateComment = async (commentId: string, content: string): Promise
   return data;
 };
 
+export interface CommentLikeResult {
+  commentId: string;
+  isLiked: boolean;
+  likesCount: number;
+}
+
+/** Curte ou descurte (a mesma chamada faz os dois). */
+export const toggleCommentLike = async (commentId: string): Promise<CommentLikeResult> => {
+  const { data } = await api.patch<CommentLikeResult>(`/comment/${commentId}/like`);
+  return data;
+};
+
 export const deleteComment = async (commentId: string) => {
   const { data } = await api.delete(`/comment/${commentId}`);
   return data;

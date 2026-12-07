@@ -3,7 +3,7 @@ import type { Page } from "@/types/Page.types";
 import { api } from "./api";
 
 /** Igual ao enum NotificationType do Prisma no back. */
-export type NotificationType = "LIKE" | "COMMENT" | "MENTION";
+export type NotificationType = "LIKE" | "COMMENT" | "MENTION" | "COMMENT_LIKE";
 
 export interface NotificationDTO {
   id: string;

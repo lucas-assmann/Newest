@@ -31,7 +31,7 @@ describe('CommentService', () => {
 
     it('cria, avisa o autor do post e as menções', async () => {
       prisma.post.findUnique.mockResolvedValue({ authorId: 'autor' } as any);
-      prisma.comment.create.mockResolvedValue({ id: 'c1' } as any);
+      prisma.comment.create.mockResolvedValue({ id: 'c1', likes: [] } as any);
       const mentions = jest
         .spyOn(notifications, 'notifyMentions')
         .mockResolvedValue();
@@ -47,7 +47,7 @@ describe('CommentService', () => {
 
     it('comentar no próprio post não avisa a si mesmo', async () => {
       prisma.post.findUnique.mockResolvedValue({ authorId: 'u1' } as any);
-      prisma.comment.create.mockResolvedValue({ id: 'c1' } as any);
+      prisma.comment.create.mockResolvedValue({ id: 'c1', likes: [] } as any);
       jest.spyOn(notifications, 'notifyMentions').mockResolvedValue();
 
       await service.create(dto, 'u1');
@@ -86,8 +86,11 @@ describe('CommentService (cobertura)', () => {
   });
 
   it('findOne devolve o comentário com o autor', async () => {
-    prisma.comment.findUnique.mockResolvedValue({ id: 'c1' } as any);
-    await expect(service.findOne('c1')).resolves.toEqual({ id: 'c1' });
+    prisma.comment.findUnique.mockResolvedValue({ id: 'c1', likes: [] } as any);
+    await expect(service.findOne('c1', 'eu')).resolves.toEqual({
+      id: 'c1',
+      isLiked: false,
+    });
     expect(prisma.comment.findUnique.mock.calls[0][0].include).toHaveProperty(
       'author',
     );
@@ -95,7 +98,7 @@ describe('CommentService (cobertura)', () => {
 
   it('findOne de comentário inexistente → 404', async () => {
     prisma.comment.findUnique.mockResolvedValue(null);
-    await expect(service.findOne('x')).rejects.toBeInstanceOf(
+    await expect(service.findOne('x', 'eu')).rejects.toBeInstanceOf(
       NotFoundException,
     );
   });
@@ -108,12 +111,17 @@ describe('CommentService (cobertura)', () => {
 
   it('findByPostId pagina do mais novo para o mais antigo', async () => {
     prisma.comment.findMany.mockResolvedValue([
-      { id: 'c3' },
-      { id: 'c2' },
-      { id: 'c1' },
+      { id: 'c3', likes: [{ id: 'l' }] },
+      { id: 'c2', likes: [] },
+      { id: 'c1', likes: [] },
     ] as any);
-    await expect(service.findByPostId('p1', { limit: 2 })).resolves.toEqual({
-      items: [{ id: 'c3' }, { id: 'c2' }],
+    await expect(
+      service.findByPostId('p1', 'eu', { limit: 2 }),
+    ).resolves.toEqual({
+      items: [
+        { id: 'c3', isLiked: true },
+        { id: 'c2', isLiked: false },
+      ],
       nextCursor: 'c2',
     });
     expect(prisma.comment.findMany.mock.calls[0][0]).toMatchObject({
@@ -157,7 +165,7 @@ describe('CommentService.update (editar comentário)', () => {
       content: 'oi @ana',
       postId: 'p1',
     } as any);
-    prisma.comment.update.mockResolvedValue({ id: 'c1' } as any);
+    prisma.comment.update.mockResolvedValue({ id: 'c1', likes: [] } as any);
     prisma.user.findMany.mockResolvedValue([]);
 
     await service.update('c1', { content: 'oi @ana @bia' }, 'eu');

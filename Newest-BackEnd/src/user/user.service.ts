@@ -280,6 +280,17 @@ export class UserService {
           data: { likesCount: { decrement: 1 } },
         });
       }
+      // O mesmo para as curtidas em comentários de outras pessoas.
+      const commentLikes = await tx.commentLike.findMany({
+        where: { userId, comment: { authorId: { not: userId } } },
+        select: { commentId: true },
+      });
+      if (commentLikes.length > 0) {
+        await tx.comment.updateMany({
+          where: { id: { in: commentLikes.map((like) => like.commentId) } },
+          data: { likesCount: { decrement: 1 } },
+        });
+      }
       await tx.user.delete({ where: { id: userId } });
     });
     return { message: 'Conta removida' };

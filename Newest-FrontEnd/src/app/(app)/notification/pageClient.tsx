@@ -14,6 +14,7 @@ const ICONS: Record<NotificationType, { icon: typeof Heart; bg: string }> = {
   LIKE: { icon: Heart, bg: "bg-red-500" },
   COMMENT: { icon: MessageCircle, bg: "bg-blue-500" },
   MENTION: { icon: AtSign, bg: "bg-purple-500" },
+  COMMENT_LIKE: { icon: Heart, bg: "bg-pink-500" },
 }
 
 export default function NotificationClient() {

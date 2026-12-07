@@ -19,6 +19,7 @@ model User {
   comments             Comment[]
   notifications        Notification[]
   notificationsAsActor Notification[] @relation("NotificationActor")
+  commentLikes         CommentLike[]
 }
 
 model Like {
@@ -53,25 +54,41 @@ model Post {
 }
 
 model Comment {
-  id        String    @id @default(uuid())
-  content   String
-  postId    String
-  authorId  String
-  createdAt DateTime  @default(now())
+  id            String         @id @default(uuid())
+  content       String
+  postId        String
+  authorId      String
+  createdAt     DateTime       @default(now())
   /**
    * Quando o autor editou o comentário pela última vez (null = nunca editado).
    */
-  editedAt  DateTime?
-  post      Post      @relation(fields: [postId], references: [id], onDelete: Cascade)
-  author    User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  editedAt      DateTime?
+  likesCount    Int            @default(0)
+  post          Post           @relation(fields: [postId], references: [id], onDelete: Cascade)
+  author        User           @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  likes         CommentLike[]
+  notifications Notification[]
 
   @@index([postId, createdAt]) // comentários de um post
+}
+
+/// Curtida num comentário (uma por pessoa por comentário).
+model CommentLike {
+  id        String   @id @default(uuid())
+  userId    String
+  commentId String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  comment   Comment  @relation(fields: [commentId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, commentId])
 }
 
 enum NotificationType {
   LIKE
   COMMENT
   MENTION
+  COMMENT_LIKE
 }
 
 model Notification {
@@ -80,11 +97,14 @@ model Notification {
   actorId   String
   type      NotificationType
   postId    String?
+  /// Comentário curtido (só nas notificações COMMENT_LIKE).
+  commentId String?
   read      Boolean          @default(false)
   createdAt DateTime         @default(now())
   user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   actor     User             @relation("NotificationActor", fields: [actorId], references: [id], onDelete: Cascade)
   post      Post?            @relation(fields: [postId], references: [id], onDelete: Cascade)
+  comment   Comment?         @relation(fields: [commentId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt]) // lista de notificações
   @@index([userId, read]) // contador de não lidas e "marcar todas como lidas"

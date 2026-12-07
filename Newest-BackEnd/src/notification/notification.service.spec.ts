@@ -73,11 +73,12 @@ describe('NotificationService', () => {
 });
 
 describe('NotificationType', () => {
-  it('tem só os três tipos que o front conhece (contrato com a API)', () => {
+  it('tem só os tipos que o front conhece (contrato com a API)', () => {
     expect(Object.values(NotificationType)).toEqual([
       'LIKE',
       'COMMENT',
       'MENTION',
+      'COMMENT_LIKE',
     ]);
   });
 });

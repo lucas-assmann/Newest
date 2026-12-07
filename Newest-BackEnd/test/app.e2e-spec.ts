@@ -243,6 +243,43 @@ describe('Newest (e2e)', () => {
           .expect(200);
         expect(Number(after.text)).toBe(0);
       });
+
+      it('a ana curte o comentário da bia: contador, isLiked e notificação', async () => {
+        const res = await as('ana')
+          .patch(`/comment/${commentId}/like`)
+          .expect(200);
+        expect(res.body).toEqual({ commentId, isLiked: true, likesCount: 1 });
+
+        const paraAna = await as('ana')
+          .get(`/comment/post/${postIds[2]}`)
+          .expect(200);
+        expect(paraAna.body.items[0]).toMatchObject({
+          likesCount: 1,
+          isLiked: true,
+        });
+        const paraBia = await as('bia')
+          .get(`/comment/post/${postIds[2]}`)
+          .expect(200);
+        expect(paraBia.body.items[0]).toMatchObject({
+          likesCount: 1,
+          isLiked: false,
+        });
+
+        const notes = await as('bia').get('/notification').expect(200);
+        expect(notes.body.items).toEqual([
+          expect.objectContaining({ type: 'COMMENT_LIKE' }),
+        ]);
+      });
+
+      it('descurtir o comentário zera o contador e apaga a notificação', async () => {
+        const res = await as('ana')
+          .patch(`/comment/${commentId}/like`)
+          .expect(200);
+        expect(res.body).toEqual({ commentId, isLiked: false, likesCount: 0 });
+
+        const notes = await as('bia').get('/notification').expect(200);
+        expect(notes.body.items).toEqual([]);
+      });
     });
 
     describe('editar', () => {

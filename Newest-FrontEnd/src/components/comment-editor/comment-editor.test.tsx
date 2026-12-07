@@ -12,6 +12,8 @@ const comment: CommentDTO = {
   authorId: "a",
   createdAt: "2026-11-22T00:00:00Z",
   author: { id: "a", name: "ana", avatar: null },
+  likesCount: 0,
+  isLiked: false,
 };
 
 const textarea = () => screen.getByPlaceholderText("Edite seu comentário...");

@@ -32,14 +32,21 @@ export class CommentController {
   @Get('post/:postId')
   findByPostId(
     @Param('postId') postId: string,
+    @CurrentUser() user: AuthUser,
     @Query() page: PaginationQueryDto,
   ) {
-    return this.commentService.findByPostId(postId, page);
+    return this.commentService.findByPostId(postId, user.id, page);
   }
 
   @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.commentService.findOne(id);
+  findOne(@Param('id') id: string, @CurrentUser() user: AuthUser) {
+    return this.commentService.findOne(id, user.id);
+  }
+
+  /** Curte ou descurte (mesma rota para os dois, como no post). */
+  @Patch(':id/like')
+  toggleLike(@Param('id') id: string, @CurrentUser() user: AuthUser) {
+    return this.commentService.toggleLike(id, user.id);
   }
 
   @WriteRateLimit()
