@@ -11,6 +11,7 @@ import {
 import type { AuthUser } from 'src/auth/current-user.decorator';
 import { CurrentUser } from 'src/auth/current-user.decorator';
 import { PaginationQueryDto } from 'src/common/pagination';
+import { WriteRateLimit } from 'src/common/rate-limit';
 import { CommentService } from './comment.service';
 import { CreateCommentDto } from './dto/create-comment.dto';
 import { UpdateCommentDto } from './dto/update-comment.dto';
@@ -19,6 +20,7 @@ import { UpdateCommentDto } from './dto/update-comment.dto';
 export class CommentController {
   constructor(private readonly commentService: CommentService) {}
 
+  @WriteRateLimit()
   @Post()
   create(
     @Body() createCommentDto: CreateCommentDto,
@@ -40,6 +42,7 @@ export class CommentController {
     return this.commentService.findOne(id);
   }
 
+  @WriteRateLimit()
   @Patch(':id')
   update(
     @Param('id') id: string,

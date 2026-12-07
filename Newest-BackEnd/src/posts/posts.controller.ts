@@ -11,6 +11,7 @@ import {
 import type { AuthUser } from 'src/auth/current-user.decorator';
 import { CurrentUser } from 'src/auth/current-user.decorator';
 import { PaginationQueryDto } from 'src/common/pagination';
+import { WriteRateLimit } from 'src/common/rate-limit';
 import { CreatePostDto } from './dto/create-post.dto';
 import { UpdatePostDto } from './dto/update-post.dto';
 import { PostsService } from './posts.service';
@@ -19,6 +20,7 @@ import { PostsService } from './posts.service';
 export class PostsController {
   constructor(private readonly postsService: PostsService) {}
 
+  @WriteRateLimit()
   @Post()
   create(@Body() createPostDto: CreatePostDto, @CurrentUser() user: AuthUser) {
     return this.postsService.create(createPostDto, user.id);
@@ -56,6 +58,7 @@ export class PostsController {
     return this.postsService.toggleLike(postId, user.id);
   }
 
+  @WriteRateLimit()
   @Patch(':id')
   update(
     @Param('id') id: string,

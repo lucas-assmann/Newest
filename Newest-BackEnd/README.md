@@ -14,7 +14,7 @@ API REST da rede social **Newest**, feita com **NestJS**, **Prisma** e **Postgre
 | Banco | PostgreSQL ([Neon](https://neon.tech/) em produção) · [Prisma 7](https://www.prisma.io/) com `@prisma/adapter-pg` |
 | Autenticação | Passport + JWT · senhas com hash bcrypt |
 | Validação | [Zod](https://zod.dev/) via `nestjs-zod` (corpo, parâmetros e variáveis de ambiente) |
-| Proteção | `@nestjs/throttler`: limite de tentativas no login e no cadastro |
+| Proteção | `@nestjs/throttler`: limite de tentativas no login e no cadastro, limite geral por conta e limite de escrita |
 | Moderação | [Sightengine](https://sightengine.com/): barra nudez e violência nas imagens dos posts |
 | Testes | Jest · `jest-mock-extended` (Prisma mockado) · Supertest (e2e) |
 
@@ -30,13 +30,14 @@ Newest-BackEnd/
 ├── src/
 │   ├── main.ts              # Sobe a API
 │   ├── app.setup.ts         # CORS, validação com Zod e proxy (usado também nos testes)
-│   ├── app.module.ts        # Junta os módulos e o limite de tentativas
+│   ├── app.module.ts        # Junta os módulos e os limites de requisições
 │   ├── auth/                # Login, JWT, guarda global e rotas públicas (@Public)
 │   ├── user/                # Cadastro, perfil, troca de senha, busca
-│   ├── posts/               # Posts, curtidas e moderação das imagens
+│   ├── posts/               # Posts e curtidas
+│   ├── moderation/          # Moderação das imagens (posts e avatar) no Sightengine
 │   ├── comment/             # Comentários
 │   ├── notification/        # Notificações de curtida, comentário e menção
-│   ├── common/              # Paginação por cursor e validação das URLs do Cloudinary
+│   ├── common/              # Paginação, limites de requisições e validação das URLs do Cloudinary
 │   ├── config/              # Validação das variáveis de ambiente
 │   ├── prisma/              # Conexão com o banco
 │   └── test-utils/          # Mock do Prisma e ambiente dos testes
@@ -62,6 +63,8 @@ Copie o [`.env.example`](./.env.example) para `.env` e preencha. A API **nem sob
 | `SIGHTENGINE_USER` · `SIGHTENGINE_SECRET` | | Moderação das imagens. **Sem elas, posts com imagem são recusados** |
 | `AUTH_RATE_LIMIT` | | Tentativas de login/cadastro por IP (padrão `5`) |
 | `AUTH_RATE_TTL_SECONDS` | | Janela desse limite, em segundos (padrão `60`) |
+| `USER_RATE_LIMIT` | | Requisições por minuto de cada conta logada, em qualquer rota (padrão `120`) |
+| `WRITE_RATE_LIMIT` | | Criar/editar post ou comentário e trocar avatar, por minuto, por conta (padrão `10`) |
 
 As imagens não passam pela API: o front envia direto ao **Cloudinary** e a API só recebe a URL, que precisa começar com `https://res.cloudinary.com/<CLOUDINARY_CLOUD_NAME>/image/upload/`. Links de outros sites ou de outras contas do Cloudinary são recusados.
 
@@ -103,13 +106,15 @@ Todas as rotas exigem o cabeçalho `Authorization: Bearer <token>`, **menos as m
 | `POST` | `/auth/login` 🌐 ⏱️ | Login com e-mail e senha; devolve `{ "accessToken": "..." }` |
 | `POST` | `/user` 🌐 ⏱️ | Cadastro |
 | `GET` | `/user/me` | Dados de quem está logado |
-| `PATCH` | `/user/me` | Edita nome, e-mail, bio e avatar |
+| `PATCH` | `/user/me` ✍️ | Edita nome, e-mail, bio e avatar |
 | `PATCH` | `/user/me/password` | Troca a senha (pede a atual) |
 | `DELETE` | `/user/me` | Exclui a própria conta |
 | `GET` | `/user/search?q=` | Busca pessoas pelo nome |
 | `GET` | `/user/:id` | Perfil de uma pessoa |
 
 ⏱️ = limite de tentativas por IP (padrão: 5 por minuto). Passou disso, a resposta é `429`.
+
+Além disso, **toda rota com token** tem um limite por conta (padrão 120 por minuto), e as marcadas com ✍️ têm um limite de escrita mais apertado (padrão 10 por minuto). Esses dois contam pela conta, não pelo IP.
 
 **Posts**
 
@@ -119,8 +124,8 @@ Todas as rotas exigem o cabeçalho `Authorization: Bearer <token>`, **menos as m
 | `GET` | `/posts/me` 📄 | Meus posts |
 | `GET` | `/posts/user/:userId` 📄 | Posts de uma pessoa |
 | `GET` | `/posts/:id` | Um post |
-| `POST` | `/posts` | Cria um post (as imagens passam pela moderação) |
-| `PATCH` | `/posts/:id` | Edita um post (só o autor) |
+| `POST` | `/posts` ✍️ | Cria um post (as imagens passam pela moderação) |
+| `PATCH` | `/posts/:id` ✍️ | Edita um post (só o autor) |
 | `PATCH` | `/posts/:postId/like` | Curte ou descurte |
 | `DELETE` | `/posts/:id` | Apaga um post (só o autor) |
 
@@ -130,8 +135,8 @@ Todas as rotas exigem o cabeçalho `Authorization: Bearer <token>`, **menos as m
 |---|---|---|
 | `GET` | `/comment/post/:postId` 📄 | Comentários de um post |
 | `GET` | `/comment/:id` | Um comentário |
-| `POST` | `/comment` | Comenta num post |
-| `PATCH` | `/comment/:id` | Edita um comentário (só o autor) |
+| `POST` | `/comment` ✍️ | Comenta num post |
+| `PATCH` | `/comment/:id` ✍️ | Edita um comentário (só o autor) |
 | `DELETE` | `/comment/:id` | Apaga um comentário (só o autor) |
 | `GET` | `/notification` 📄 | Minhas notificações |
 | `GET` | `/notification/unread-count` | Quantas não li |
@@ -154,7 +159,7 @@ Os erros de validação voltam com status `400` e a mensagem de cada campo (em p
 | Tipo | Comando | O que cobre |
 |---|---|---|
 | **Unitários** | `npm test` | Regras de cada service com o Prisma mockado; validação das variáveis de ambiente; paginação |
-| **Rotas** | `npm test` | [`src/app.routes.spec.ts`](./src/app.routes.spec.ts) sobe o app inteiro com o Prisma mockado e confere rotas públicas, token, validação e o limite de tentativas |
+| **Rotas** | `npm test` | [`src/app.routes.spec.ts`](./src/app.routes.spec.ts) sobe o app inteiro com o Prisma mockado e confere rotas públicas, token e validação; [`src/common/rate-limit.spec.ts`](./src/common/rate-limit.spec.ts) confere os limites de requisições |
 | **e2e** | `npm run test:e2e` | O app de verdade contra um banco de verdade. Usa `E2E_DATABASE_URL` ou o `.env.development.local`, e só cria/apaga usuários `@e2e.test` |
 
 > ⚠️ Os testes e2e têm uma trava: **se o banco for o mesmo do `.env` (produção), nada roda.**

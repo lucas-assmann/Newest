@@ -16,6 +16,10 @@ const envSchema = z.object({
   /** Limite de tentativas de login e de cadastro por IP, por janela de tempo. */
   AUTH_RATE_LIMIT: z.coerce.number().int().positive().default(5),
   AUTH_RATE_TTL_SECONDS: z.coerce.number().int().positive().default(60),
+  /** Requisições por minuto de cada conta logada, em qualquer rota. */
+  USER_RATE_LIMIT: z.coerce.number().int().positive().default(120),
+  /** Criar/editar post ou comentário e trocar avatar, por minuto, por conta. */
+  WRITE_RATE_LIMIT: z.coerce.number().int().positive().default(10),
 });
 
 /** Usado pelo ConfigModule: o app nem sobe se faltar variável obrigatória. */

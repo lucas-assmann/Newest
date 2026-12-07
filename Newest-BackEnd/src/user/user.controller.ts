@@ -8,7 +8,7 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
-import { AuthRateLimit } from 'src/auth/auth-rate-limit';
+import { AuthRateLimit, WriteRateLimit } from 'src/common/rate-limit';
 import type { AuthUser } from 'src/auth/current-user.decorator';
 import { CurrentUser } from 'src/auth/current-user.decorator';
 import { Public } from 'src/auth/public.decorator';
@@ -35,6 +35,7 @@ export class UserController {
     return this.userService.findById(user.id);
   }
 
+  @WriteRateLimit()
   @Patch('me')
   update(@CurrentUser() user: AuthUser, @Body() updateUserDto: UpdateUserDto) {
     return this.userService.update(user.id, updateUserDto);
