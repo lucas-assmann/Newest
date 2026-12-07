@@ -1,6 +1,8 @@
 # 🧠 Newest — Back-end (API)
 
-API REST da rede social **Newest**, feita com **NestJS**, **Prisma** e **PostgreSQL**. Cuida do cadastro e do login, dos posts, curtidas, comentários, menções e notificações.
+API REST da rede social **Newest**, feita com **NestJS**, **Prisma** e **PostgreSQL**. Cuida do cadastro e do login, dos posts, curtidas, comentários, menções, notificações em tempo real, da moderação das imagens e das denúncias.
+
+🌐 No ar em `https://newest-backend-e6e5.onrender.com` (confira com `GET /health`).
 
 > Visão geral do projeto, prints e como rodar o front: [README principal](../README.md).
 
@@ -15,7 +17,7 @@ API REST da rede social **Newest**, feita com **NestJS**, **Prisma** e **Postgre
 | Autenticação | Passport + JWT · senhas com hash bcrypt |
 | Validação | [Zod](https://zod.dev/) via `nestjs-zod` (corpo, parâmetros e variáveis de ambiente) |
 | Proteção | `@nestjs/throttler`: limite de tentativas no login e no cadastro, limite geral por conta e limite de escrita |
-| Moderação | [Sightengine](https://sightengine.com/): barra nudez e violência nas imagens dos posts |
+| Moderação | [Sightengine](https://sightengine.com/): barra nudez e violência nas imagens dos posts e nos avatares |
 | Testes | Jest · `jest-mock-extended` (Prisma mockado) · Supertest (e2e) |
 
 ---
@@ -25,7 +27,7 @@ API REST da rede social **Newest**, feita com **NestJS**, **Prisma** e **Postgre
 ```
 Newest-BackEnd/
 ├── prisma/
-│   ├── schema.prisma        # Tabelas: User, Post, Like, Comment, Notification
+│   ├── schema.prisma        # Tabelas: User, Post, Like, Comment, CommentLike, Notification, Report
 │   └── migrations/          # Histórico das mudanças no banco
 ├── src/
 │   ├── main.ts              # Sobe a API

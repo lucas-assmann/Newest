@@ -1,6 +1,8 @@
 # 🎨 Newest — Front-end
 
-As telas da rede social **Newest**, feitas com **Next.js** e **React**: entrada, cadastro, feed, post, perfil, busca, notificações e configurações.
+As telas da rede social **Newest**, feitas com **Next.js** e **React**: página inicial, cadastro e login, feed, post, perfil, busca, notificações, moderação e configurações.
+
+🌐 [newest-app.vercel.app](https://newest-app.vercel.app)
 
 > Visão geral do projeto, prints e como rodar a API: [README principal](../README.md).
 
@@ -12,6 +14,7 @@ As telas da rede social **Newest**, feitas com **Next.js** e **React**: entrada,
 |---|---|
 | Framework | [Next.js 16](https://nextjs.org/) (App Router) · React 19 · TypeScript |
 | Visual | [Tailwind CSS 4](https://tailwindcss.com/) · [shadcn/ui](https://ui.shadcn.com/) (Radix) · ícones Lucide · avisos com Sonner |
+| Fontes | Geist no app; Bricolage Grotesque no logotipo e no título da página inicial (via `next/font`) |
 | Dados da API | [TanStack Query](https://tanstack.com/query) · Axios |
 | Formulários | React Hook Form + [Zod](https://zod.dev/) |
 | Imagens | Upload direto para o [Cloudinary](https://cloudinary.com/) |
@@ -24,7 +27,7 @@ As telas da rede social **Newest**, feitas com **Next.js** e **React**: entrada,
 ```
 Newest-FrontEnd/src/
 ├── app/
-│   ├── page.tsx           # Página de entrada (entrar ou criar conta)
+│   ├── page.tsx           # Página inicial para visitantes (o que é o Newest, criar conta ou entrar)
 │   ├── (auth)/            # login, register
 │   └── (app)/             # Telas de quem está logado (protegidas pelo AuthGuard)
 │       ├── home/          #   feed
@@ -32,10 +35,13 @@ Newest-FrontEnd/src/
 │       ├── profile/       #   meu perfil
 │       ├── user/[id]/     #   perfil de outra pessoa
 │       ├── search/        #   busca de pessoas
-│       ├── notification/  #   notificações
+│       ├── notification/  #   notificações, agrupadas por período
+│       ├── moderacao/     #   denúncias em aberto (só para quem modera)
 │       ├── settings/      #   dados da conta, senha e exclusão
 │       └── update/        #   novidades da versão
-├── components/            # Post, comentários, diálogos de criar/editar post, sidebar...
+├── components/            # Post, comentários, diálogos de criar/editar post e de denúncia, sidebar...
+│   ├── landing/           # Página inicial, com a prévia de um post e de uma notificação
+│   ├── user-hover-card/   # Cartão de perfil ao passar o mouse (nomes, avatares e @menções)
 │   └── ui/                # Componentes base do shadcn/ui
 ├── services/              # Chamadas à API (api.ts configura o Axios e o token)
 ├── hooks/                 # Hooks do React Query (posts, comentários, curtida, upload...)
@@ -53,6 +59,8 @@ Newest-FrontEnd/src/
 **Notificações em tempo real:** o [`useNotificationStream`](./src/hooks/useNotificationStream.ts) mantém aberto o canal `GET /notification/stream` da API (lido com `fetch`, para mandar o token no cabeçalho) e atualiza a lista e o contador quando chega um aviso. Se cair, reconecta sozinho; a busca a cada 60 s fica de reserva.
 
 **Listas paginadas:** feed, perfis, comentários e notificações carregam 20 itens por vez, com um botão de "carregar mais" (React Query `useInfiniteQuery` + o `nextCursor` da API).
+
+**Cartão de perfil:** o [`UserHoverCard`](./src/components/user-hover-card/index.tsx) transforma nome e avatar em link para o perfil e, com o mouse parado meio segundo em cima, abre um cartão (HoverCard do Radix) com os dados de `GET /user/:id`. O perfil só é buscado quando o cartão abre e fica em cache por um minuto. Nas `@menções`, a conta é achada pelo nome com a busca de usuários.
 
 ---
 
@@ -98,8 +106,9 @@ Os testes ficam ao lado do código (`*.test.ts` / `*.test.tsx`) e cobrem:
 
 - **Serviços:** as chamadas à API e o tratamento do `401`
 - **Login:** `AuthContext` e `AuthGuard`
-- **Hooks:** curtida otimista e upload de imagem
-- **Regras:** schemas dos formulários, paginação, menções e formatação
+- **Hooks:** curtida otimista, upload de imagem e notificações em tempo real
+- **Telas:** página inicial, notificações, cartão de perfil, páginas de erro
+- **Regras:** schemas dos formulários, paginação, menções, agrupamento das notificações e formatação
 
 Para testar um componente com React Query, use o `render` de [`src/test-utils/render.tsx`](./src/test-utils/render.tsx), que já vem com os providers.
 
