@@ -6,11 +6,12 @@ import {
   Pagination,
   toPage,
 } from 'src/common/pagination';
+import { MENTION_PATTERN } from 'src/common/username';
 import { PrismaService } from 'src/prisma/prisma.service';
 
-/** Nomes citados com @ no texto, sem repetir. */
+/** Nomes citados com @ no texto (letras com acento incluídas), sem repetir. */
 export function extractMentions(content: string): string[] {
-  const names = [...content.matchAll(/@(\w+)/g)].map((m) => m[1]);
+  const names = [...content.matchAll(MENTION_PATTERN)].map((m) => m[1]);
   return [...new Set(names)];
 }
 

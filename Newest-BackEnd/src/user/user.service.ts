@@ -8,6 +8,7 @@ import {
 import * as bcrypt from 'bcryptjs';
 import { AuthService } from 'src/auth/auth.service';
 import { sameEmail } from 'src/common/email.schema';
+import { USERNAME_MESSAGE, USERNAME_PATTERN } from 'src/common/username';
 import { ImageModerationService } from 'src/moderation/image-moderation.service';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { ChangePasswordDto } from './dto/change-password.dto';
@@ -106,6 +107,24 @@ export class UserService {
       }
     }
 
+    const current =
+      updateUserDto.name || updateUserDto.avatar
+        ? await this.prisma.user.findUnique({
+            where: { id: userId },
+            select: { name: true, avatar: true },
+          })
+        : null;
+
+    // A regra de caracteres vale para nome novo. Contas antigas com espaço
+    // no nome continuam podendo salvar o perfil sem trocar o nome.
+    if (
+      updateUserDto.name &&
+      updateUserDto.name !== current?.name &&
+      !USERNAME_PATTERN.test(updateUserDto.name)
+    ) {
+      throw new BadRequestException(USERNAME_MESSAGE);
+    }
+
     if (updateUserDto.name) {
       const nameExists = await this.prisma.user.findFirst({
         where: {
@@ -121,10 +140,6 @@ export class UserService {
 
     // Só verifica o avatar se ele mudou (cada verificação gasta cota).
     if (updateUserDto.avatar) {
-      const current = await this.prisma.user.findUnique({
-        where: { id: userId },
-        select: { avatar: true },
-      });
       if (current?.avatar !== updateUserDto.avatar) {
         await this.moderation.assertSafe(
           [updateUserDto.avatar],

@@ -3,6 +3,7 @@
 import { useDebounce } from "@/hooks/use-debounce"
 import { searchUsers } from "@/services/user.service"
 import { queryKeys } from "@/lib/query-keys"
+import { MENTION_TYPING } from "@/lib/username"
 import type { SearchedUser } from "@/types/user.types"
 import { useQuery } from "@tanstack/react-query"
 import { UserIcon } from "lucide-react"
@@ -38,7 +39,7 @@ export function MentionTextarea({ value, onChange, placeholder, className }: Men
     onChange(val)
 
     const textBeforeCursor = val.slice(0, cursor)
-    const match = textBeforeCursor.match(/@(\w*)$/)
+    const match = textBeforeCursor.match(MENTION_TYPING)
 
     if (match) {
       setMentionQuery(match[1])
