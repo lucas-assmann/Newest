@@ -1,4 +1,5 @@
 import { INestApplication } from '@nestjs/common';
+import helmet from 'helmet';
 import { ZodValidationPipe } from 'nestjs-zod';
 import { PrismaExceptionFilter } from './common/prisma-exception.filter';
 import { parseCorsOrigins } from './config/env';
@@ -10,6 +11,8 @@ export function configureApp(app: INestApplication) {
   (
     app.getHttpAdapter().getInstance() as { set(k: string, v: unknown): void }
   ).set('trust proxy', true);
+  // Cabeçalhos de segurança (sem X-Powered-By, nosniff, sem iframe, HSTS...).
+  app.use(helmet());
   app.enableCors({
     origin: parseCorsOrigins(process.env.CORS_ORIGINS),
     credentials: true,

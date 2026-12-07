@@ -213,4 +213,24 @@ describe('rotas da API', () => {
       expect(res.body.message).toBe('Esse registro já existe');
     });
   });
+
+  describe('cabeçalhos de segurança', () => {
+    it('não diz que é Express e manda os cabeçalhos do helmet', async () => {
+      const res = await request(app.getHttpServer()).get('/health').expect(200);
+      expect(res.headers['x-powered-by']).toBeUndefined();
+      expect(res.headers['x-content-type-options']).toBe('nosniff');
+      expect(res.headers['x-frame-options']).toBe('SAMEORIGIN');
+      expect(res.headers['strict-transport-security']).toBeDefined();
+    });
+
+    it('o CORS continua liberando o front', async () => {
+      const res = await request(app.getHttpServer())
+        .get('/health')
+        .set('Origin', 'http://localhost:8080')
+        .expect(200);
+      expect(res.headers['access-control-allow-origin']).toBe(
+        'http://localhost:8080',
+      );
+    });
+  });
 });
