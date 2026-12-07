@@ -2,7 +2,8 @@ import { z } from 'zod';
 
 const envSchema = z.object({
   DATABASE_URL: z.string().min(1),
-  JWT_SECRET: z.string().min(1),
+  /** Assina os tokens: curto demais fica fácil de adivinhar e forjar login. */
+  JWT_SECRET: z.string().min(32, 'precisa ter pelo menos 32 caracteres'),
   PORT: z.coerce.number().int().positive().default(3000),
   /** Conta do Cloudinary: só imagens dela são aceitas (avatar e posts). */
   CLOUDINARY_CLOUD_NAME: z

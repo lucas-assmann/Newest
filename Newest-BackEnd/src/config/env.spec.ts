@@ -2,7 +2,7 @@ import { parseCorsOrigins, validateEnv } from './env';
 
 const base = {
   DATABASE_URL: 'postgresql://x',
-  JWT_SECRET: 's',
+  JWT_SECRET: 's'.repeat(32),
   CLOUDINARY_CLOUD_NAME: 'newest',
 };
 
@@ -11,6 +11,13 @@ describe('validateEnv', () => {
     const { DATABASE_URL, JWT_SECRET, ...rest } = base;
     expect(() => validateEnv({ ...rest, JWT_SECRET })).toThrow(/DATABASE_URL/);
     expect(() => validateEnv({ ...rest, DATABASE_URL })).toThrow(/JWT_SECRET/);
+  });
+
+  it('falha ao subir com JWT_SECRET curto (menos de 32 caracteres)', () => {
+    expect(() => validateEnv({ ...base, JWT_SECRET: 's'.repeat(31) })).toThrow(
+      /JWT_SECRET/,
+    );
+    expect(validateEnv({ ...base, JWT_SECRET: 's'.repeat(32) })).toBeTruthy();
   });
 
   it('falha ao subir sem CLOUDINARY_CLOUD_NAME ou com nome estranho', () => {

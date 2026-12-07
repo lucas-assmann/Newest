@@ -2,7 +2,7 @@
 // Precisa ser importado ANTES do AppModule (o ConfigModule valida ao carregar).
 process.env.NODE_ENV = 'test';
 process.env.DATABASE_URL = 'postgresql://teste:teste@localhost:5432/teste';
-process.env.JWT_SECRET = 'segredo-de-teste';
+process.env.JWT_SECRET = 'segredo-de-teste-com-pelo-menos-32-letras';
 process.env.CORS_ORIGINS = 'http://localhost:8080';
 process.env.CLOUDINARY_CLOUD_NAME = 'demo';
 // Os testes de rota fazem login várias vezes; o limite tem teste próprio.
