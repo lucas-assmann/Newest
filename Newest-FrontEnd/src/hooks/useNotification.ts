@@ -58,6 +58,9 @@ export function useNotifications() {
     notifications,
     unreadCount,
     readAll,
+    /** Primeira carga da lista (para mostrar o esqueleto, e não "nenhuma notificação"). */
+    isLoading: list.isLoading,
+    isError: list.isError,
     hasNextPage: list.hasNextPage,
     isFetchingNextPage: list.isFetchingNextPage,
     fetchNextPage: list.fetchNextPage,
