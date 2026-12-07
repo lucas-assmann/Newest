@@ -19,11 +19,13 @@ const ana = {
   email: `ana${stamp}${DOMAIN}`,
   password: 'senha123',
 };
+// A ana modera nesta rodada (antes de o app subir, no beforeAll).
 const bia = {
   name: `bia${stamp}`,
   email: `bia${stamp}${DOMAIN}`,
   password: 'senha123',
 };
+process.env.ADMIN_EMAILS = ana.email;
 
 describe('Newest (e2e)', () => {
   let app: INestApplication;
@@ -316,6 +318,95 @@ describe('Newest (e2e)', () => {
           .patch(`/comment/${commentId}`)
           .send({ content: 'invasão' })
           .expect(403);
+      });
+    });
+
+    describe('denúncias e moderação', () => {
+      // Outras rodadas podem estar usando o mesmo banco de dev: filtra pelos ids desta.
+      type Denuncia = {
+        id: string;
+        postId: string | null;
+        commentId: string | null;
+      };
+      const minhas = (items: Denuncia[]) =>
+        items.filter(
+          (r) => r.postId === postIds[1] || r.commentId === commentId,
+        );
+
+      it('a bia denuncia um post da ana; de novo → 409', async () => {
+        await as('bia')
+          .post('/reports')
+          .send({ postId: postIds[1], reason: 'SPAM' })
+          .expect(201);
+        const again = await as('bia')
+          .post('/reports')
+          .send({ postId: postIds[1], reason: 'OTHER', details: 'de novo' })
+          .expect(409);
+        expect(again.body.message).toBe('Você já denunciou isto');
+      });
+
+      it('ninguém denuncia o próprio conteúdo', async () => {
+        await as('ana')
+          .post('/reports')
+          .send({ postId: postIds[1], reason: 'SPAM' })
+          .expect(400);
+      });
+
+      it('a ana denuncia o comentário da bia', async () => {
+        await as('ana')
+          .post('/reports')
+          .send({ commentId, reason: 'HARASSMENT' })
+          .expect(201);
+      });
+
+      it('só quem está em ADMIN_EMAILS vê a fila (e o /user/me diz isso)', async () => {
+        await as('bia').get('/admin/reports').expect(403);
+        expect((await as('bia').get('/user/me')).body.isAdmin).toBe(false);
+        expect((await as('ana').get('/user/me')).body.isAdmin).toBe(true);
+
+        const res = await as('ana').get('/admin/reports').expect(200);
+        const fila = minhas(res.body.items);
+        expect(fila).toHaveLength(2);
+        expect(fila).toEqual(
+          expect.arrayContaining([
+            expect.objectContaining({
+              reason: 'SPAM',
+              reporter: expect.objectContaining({ name: bia.name }),
+              post: expect.objectContaining({ id: postIds[1] }),
+            }),
+            expect.objectContaining({
+              reason: 'HARASSMENT',
+              comment: expect.objectContaining({ id: commentId }),
+            }),
+          ]),
+        );
+      });
+
+      it('descartar tira da fila e o post continua', async () => {
+        const fila = minhas((await as('ana').get('/admin/reports')).body.items);
+        const doPost = fila.find((r) => r.postId === postIds[1])!;
+        await as('ana')
+          .patch(`/admin/reports/${doPost.id}/dismiss`)
+          .expect(200);
+
+        const depois = minhas(
+          (await as('ana').get('/admin/reports')).body.items,
+        );
+        expect(depois.map((r) => r.postId)).not.toContain(postIds[1]);
+        await as('ana').get(`/posts/${postIds[1]}`).expect(200);
+      });
+
+      it('apagar pela moderação some com o comentário e com a denúncia', async () => {
+        const fila = minhas((await as('ana').get('/admin/reports')).body.items);
+        const doComentario = fila.find((r) => r.commentId === commentId)!;
+        await as('ana')
+          .delete(`/admin/reports/${doComentario.id}/content`)
+          .expect(200);
+
+        await as('ana').get(`/comment/${commentId}`).expect(404);
+        expect(
+          minhas((await as('ana').get('/admin/reports')).body.items),
+        ).toEqual([]);
       });
     });
 

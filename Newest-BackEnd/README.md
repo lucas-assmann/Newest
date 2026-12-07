@@ -37,6 +37,7 @@ Newest-BackEnd/
 │   ├── moderation/          # Moderação das imagens (posts e avatar) no Sightengine
 │   ├── comment/             # Comentários
 │   ├── notification/        # Notificações de curtida, comentário e menção
+│   ├── reports/             # Denúncias e moderação (ADMIN_EMAILS)
 │   ├── common/              # Paginação, limites de requisições e validação das URLs do Cloudinary
 │   ├── config/              # Validação das variáveis de ambiente
 │   ├── prisma/              # Conexão com o banco
@@ -59,6 +60,7 @@ Copie o [`.env.example`](./.env.example) para `.env` e preencha. A API **nem sob
 | `JWT_SECRET` | ✅ | Chave que assina os tokens de login (**mínimo 32 caracteres**) |
 | `CLOUDINARY_CLOUD_NAME` | ✅ | Conta do Cloudinary (a mesma do front). Só imagens dessa conta são aceitas |
 | `PORT` | | Porta da API (padrão `3000`) |
+| `ADMIN_EMAILS` | | E-mails de quem modera as denúncias, separados por vírgula |
 | `CORS_ORIGINS` | | Endereços do front liberados, separados por vírgula (padrão: `localhost:8080` e o site na Vercel) |
 | `SIGHTENGINE_USER` · `SIGHTENGINE_SECRET` | | Moderação das imagens. **Sem elas, posts com imagem são recusados** |
 | `AUTH_RATE_LIMIT` | | Tentativas de login/cadastro por IP (padrão `5`) |
@@ -139,10 +141,22 @@ Além disso, **toda rota com token** tem um limite por conta (padrão 120 por mi
 | `GET` | `/comment/:id` | Um comentário |
 | `POST` | `/comment` ✍️ | Comenta num post |
 | `PATCH` | `/comment/:id` ✍️ | Edita um comentário (só o autor) |
+| `PATCH` | `/comment/:id/like` | Curte ou descurte um comentário (avisa o autor) |
 | `DELETE` | `/comment/:id` | Apaga um comentário (só o autor) |
 | `GET` | `/notification` 📄 | Minhas notificações |
 | `GET` | `/notification/unread-count` | Quantas não li |
 | `PATCH` | `/notification/mark-all-read` | Marca todas como lidas |
+
+**Denúncias e moderação**
+
+| Método | Rota | O que faz |
+|---|---|---|
+| `POST` | `/reports` ✍️ | Denuncia um post **ou** comentário de outra pessoa: `{ postId ou commentId, reason, details? }`. Motivos: `SPAM`, `HARASSMENT`, `INAPPROPRIATE`, `OTHER` (com `details`). Uma vez por item |
+| `GET` | `/admin/reports` 🛡️ 📄 | Denúncias em aberto, com o conteúdo e quem denunciou |
+| `PATCH` | `/admin/reports/:id/dismiss` 🛡️ | Descarta a denúncia (o conteúdo fica) |
+| `DELETE` | `/admin/reports/:id/content` 🛡️ | Apaga o post ou comentário denunciado |
+
+🛡️ = só para quem está em `ADMIN_EMAILS` (senão, `403`). O `GET /user/me` devolve `isAdmin` para o front saber.
 
 📄 = **paginada por cursor.** Aceita `?limit=` (1 a 50, padrão 20) e `?cursor=`, e responde assim:
 

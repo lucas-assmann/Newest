@@ -9,6 +9,7 @@ import { validateEnv } from './config/env';
 import { NotificationModule } from './notification/notification.module';
 import { PostsModule } from './posts/posts.module';
 import { PrismaModule } from './prisma/prisma.module';
+import { ReportsModule } from './reports/reports.module';
 import { UserModule } from './user/user.module';
 
 @Module({
@@ -34,6 +35,7 @@ import { UserModule } from './user/user.module';
     PostsModule,
     CommentModule,
     NotificationModule,
+    ReportsModule,
   ],
   controllers: [AppController],
 })

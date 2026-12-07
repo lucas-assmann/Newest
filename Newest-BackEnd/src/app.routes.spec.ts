@@ -233,4 +233,45 @@ describe('rotas da API', () => {
       );
     });
   });
+
+  describe('moderação (admin)', () => {
+    it.each([
+      ['get', '/admin/reports'],
+      ['patch', '/admin/reports/r1/dismiss'],
+      ['delete', '/admin/reports/r1/content'],
+    ] as const)('%s %s de quem não é admin → 403', async (method, url) => {
+      const token = await login();
+      // O AdminGuard confere o e-mail da conta (não está em ADMIN_EMAILS).
+      prisma.user.findUnique.mockResolvedValueOnce({
+        email: 'comum@a.com',
+      } as any);
+      const res = await request(app.getHttpServer())
+        [method](url)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(403);
+      expect(res.body.message).toBe('Só a moderação pode acessar');
+    });
+
+    it('admin vê a fila de denúncias', async () => {
+      const token = await login();
+      prisma.user.findUnique.mockResolvedValueOnce({
+        email: 'Admin@Newest.test',
+      } as any);
+      prisma.report.findMany.mockResolvedValueOnce([]);
+      const res = await request(app.getHttpServer())
+        .get('/admin/reports')
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+      expect(res.body).toEqual({ items: [], nextCursor: null });
+    });
+
+    it('denúncia com corpo inválido → 400', async () => {
+      const token = await login();
+      await request(app.getHttpServer())
+        .post('/reports')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ reason: 'SPAM' })
+        .expect(400);
+    });
+  });
 });

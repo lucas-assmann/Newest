@@ -1,6 +1,6 @@
 "use client"
 
-import { ArrowBigLeft, Bell, CircleFadingArrowUpIcon, Home, Search, Settings, UserPen } from "lucide-react";
+import { ArrowBigLeft, Bell, CircleFadingArrowUpIcon, Home, Search, Settings, ShieldAlert, UserPen } from "lucide-react";
 
 import {
   Sidebar,
@@ -14,6 +14,7 @@ import {
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
 import { useAuth } from "@/hooks/useAuth";
+import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useNotifications } from "@/hooks/useNotification";
 
 const items = [
@@ -28,6 +29,11 @@ const items = [
 export function AppSidebar() {
   const { logout } = useAuth();
   const { unreadCount } = useNotifications();
+  const { data: me } = useCurrentUser();
+  // A moderação só aparece para quem está em ADMIN_EMAILS na API.
+  const links = me?.isAdmin
+    ? [...items, { title: "Moderação", url: "/moderacao", icon: ShieldAlert }]
+    : items;
 
   return (
     <Sidebar>
@@ -37,7 +43,7 @@ export function AppSidebar() {
             <SidebarGroupLabel>Newest</SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu>
-                {items.map((item) => (
+                {links.map((item) => (
                   <SidebarMenuItem key={item.title}>
                     <SidebarMenuButton asChild>
                       <a href={item.url}>

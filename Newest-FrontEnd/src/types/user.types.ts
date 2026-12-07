@@ -7,6 +7,8 @@ export interface User {
   bio: string | null;
   email: string;
   totalPosts: number;
+  /** Se pode moderar denúncias (está em ADMIN_EMAILS na API). */
+  isAdmin?: boolean;
 }
 
 /** Perfil público de outro usuário (GET /user/:id) — sem email. */

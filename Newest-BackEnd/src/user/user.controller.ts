@@ -16,13 +16,17 @@ import { ChangePasswordDto } from './dto/change-password.dto';
 import { CreateUserDto } from './dto/create-user.dto';
 import { DeleteAccountDto } from './dto/delete-account.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
+import { AdminService } from 'src/reports/admin';
 import { UserService } from './user.service';
 
 // As imagens (avatar) são enviadas pelo front direto ao Cloudinary;
 // aqui só chega a URL, validada no DTO.
 @Controller('user')
 export class UserController {
-  constructor(private readonly userService: UserService) {}
+  constructor(
+    private readonly userService: UserService,
+    private readonly admin: AdminService,
+  ) {}
 
   @Public()
   @AuthRateLimit()
@@ -32,8 +36,10 @@ export class UserController {
   }
 
   @Get('me')
-  getMe(@CurrentUser() user: AuthUser) {
-    return this.userService.findById(user.id);
+  async getMe(@CurrentUser() user: AuthUser) {
+    const me = await this.userService.findById(user.id);
+    // O front usa para mostrar (ou não) a tela de moderação.
+    return { ...me, isAdmin: this.admin.isAdminEmail(me.email) };
   }
 
   @WriteRateLimit()

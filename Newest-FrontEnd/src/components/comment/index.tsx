@@ -1,7 +1,7 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, Heart, MoreVertical, Pencil, Trash2 } from 'lucide-react';
+import { AlertTriangle, Flag, Heart, MoreVertical, Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import {
   DropdownMenu,
@@ -20,12 +20,14 @@ import { deleteComment } from '@/services/comment.service';
 import { CommentDTO } from '@/types/Comment.types';
 import { CommentEditor } from "../comment-editor";
 import { DialogNoCloseButton } from "../dialog";
+import { ReportDialog } from "../report-dialog";
 
 export default function Comment({ comment }: { comment: CommentDTO }) {
   const { data: currentUser } = useCurrentUser();
   const queryClient = useQueryClient();
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [showReportModal, setShowReportModal] = useState(false);
   const { id, content, author, createdAt, postId, editedAt, likesCount, isLiked } = comment;
   const like = useLikeComment(comment);
 
@@ -53,6 +55,15 @@ export default function Comment({ comment }: { comment: CommentDTO }) {
         disabled={deleteMutation.isPending}
       />
 
+      {currentUser && !isOwner && (
+        <ReportDialog
+          open={showReportModal}
+          onClose={() => setShowReportModal(false)}
+          target={{ commentId: id }}
+          what="comentário"
+        />
+      )}
+
       <div className="flex gap-3 p-4 bg-card rounded-lg border border-border hover:bg-accent/50 transition-colors">
         {/* eslint-disable-next-line @next/next/no-img-element -- avatar do Cloudinary */}
         <img
@@ -71,7 +82,7 @@ export default function Comment({ comment }: { comment: CommentDTO }) {
               </p>
             </div>
 
-            {isOwner && !editing && (
+            {currentUser && !editing && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <button
@@ -82,17 +93,26 @@ export default function Comment({ comment }: { comment: CommentDTO }) {
                   </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                  <DropdownMenuItem onClick={() => setEditing(true)} className="cursor-pointer">
-                    <Pencil className="h-4 w-4 mr-2" />
-                    Editar comentário
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    onClick={() => setShowDeleteModal(true)}
-                    className="text-destructive focus:text-destructive cursor-pointer"
-                  >
-                    <Trash2 className="h-4 w-4 mr-2" />
-                    Deletar comentário
-                  </DropdownMenuItem>
+                  {isOwner ? (
+                    <>
+                      <DropdownMenuItem onClick={() => setEditing(true)} className="cursor-pointer">
+                        <Pencil className="h-4 w-4 mr-2" />
+                        Editar comentário
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onClick={() => setShowDeleteModal(true)}
+                        className="text-destructive focus:text-destructive cursor-pointer"
+                      >
+                        <Trash2 className="h-4 w-4 mr-2" />
+                        Deletar comentário
+                      </DropdownMenuItem>
+                    </>
+                  ) : (
+                    <DropdownMenuItem onClick={() => setShowReportModal(true)} className="cursor-pointer">
+                      <Flag className="h-4 w-4 mr-2" />
+                      Denunciar comentário
+                    </DropdownMenuItem>
+                  )}
                 </DropdownMenuContent>
               </DropdownMenu>
             )}

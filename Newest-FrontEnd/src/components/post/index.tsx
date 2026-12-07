@@ -1,11 +1,12 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, ChevronLeft, ChevronRight, Clock, Heart, MessageCircle, MoreVertical, Pencil, Trash2 } from "lucide-react";
+import { AlertTriangle, ChevronLeft, ChevronRight, Clock, Flag, Heart, MessageCircle, MoreVertical, Pencil, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from 'react';
 import { DialogNoCloseButton } from "@/components/dialog";
 import { EditPostDialog } from "@/components/edit-post-dialog";
+import { ReportDialog } from "@/components/report-dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -39,6 +40,7 @@ export default function Post({ post, clickable = true, fullDate = false }: PostP
   const like = useLikePost(post.id);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
+  const [showReportModal, setShowReportModal] = useState(false);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
 
   const { id, author, title, content, images = [], likes, isLiked, comments } = post;
@@ -77,6 +79,16 @@ export default function Post({ post, clickable = true, fullDate = false }: PostP
         <EditPostDialog post={post} open={showEditModal} onClose={() => setShowEditModal(false)} />
       )}
 
+      {/* Fora do <article>: clique dentro do diálogo não pode abrir o post. */}
+      {currentUser && !isOwner && (
+        <ReportDialog
+          open={showReportModal}
+          onClose={() => setShowReportModal(false)}
+          target={{ postId: id }}
+          what="post"
+        />
+      )}
+
       <article
         className={cn(
           "group w-full bg-card border border-border rounded-2xl p-6",
@@ -113,7 +125,7 @@ export default function Post({ post, clickable = true, fullDate = false }: PostP
                 <span className="text-xs font-medium text-primary">Em alta</span>
               </div>
             )}
-            {isOwner && (
+            {currentUser && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
                   <button
@@ -124,20 +136,32 @@ export default function Post({ post, clickable = true, fullDate = false }: PostP
                   </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                  <DropdownMenuItem
-                    onClick={stop(() => setShowEditModal(true))}
-                    className="cursor-pointer"
-                  >
-                    <Pencil className="h-4 w-4 mr-2" />
-                    Editar post
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    onClick={stop(() => setShowDeleteModal(true))}
-                    className="text-destructive focus:text-destructive cursor-pointer"
-                  >
-                    <Trash2 className="h-4 w-4 mr-2" />
-                    Deletar post
-                  </DropdownMenuItem>
+                  {isOwner ? (
+                    <>
+                      <DropdownMenuItem
+                        onClick={stop(() => setShowEditModal(true))}
+                        className="cursor-pointer"
+                      >
+                        <Pencil className="h-4 w-4 mr-2" />
+                        Editar post
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onClick={stop(() => setShowDeleteModal(true))}
+                        className="text-destructive focus:text-destructive cursor-pointer"
+                      >
+                        <Trash2 className="h-4 w-4 mr-2" />
+                        Deletar post
+                      </DropdownMenuItem>
+                    </>
+                  ) : (
+                    <DropdownMenuItem
+                      onClick={stop(() => setShowReportModal(true))}
+                      className="cursor-pointer"
+                    >
+                      <Flag className="h-4 w-4 mr-2" />
+                      Denunciar post
+                    </DropdownMenuItem>
+                  )}
                 </DropdownMenuContent>
               </DropdownMenu>
             )}

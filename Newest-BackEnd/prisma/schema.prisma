@@ -20,6 +20,7 @@ model User {
   notifications        Notification[]
   notificationsAsActor Notification[] @relation("NotificationActor")
   commentLikes         CommentLike[]
+  reports              Report[]
 }
 
 model Like {
@@ -48,6 +49,7 @@ model Post {
   author        User           @relation(fields: [authorId], references: [id], onDelete: Cascade)
   likes         Like[]
   notifications Notification[]
+  reports       Report[]
 
   @@index([createdAt]) // feed
   @@index([authorId, createdAt]) // posts de um usuário
@@ -68,6 +70,7 @@ model Comment {
   author        User           @relation(fields: [authorId], references: [id], onDelete: Cascade)
   likes         CommentLike[]
   notifications Notification[]
+  reports       Report[]
 
   @@index([postId, createdAt]) // comentários de um post
 }
@@ -108,4 +111,37 @@ model Notification {
 
   @@index([userId, createdAt]) // lista de notificações
   @@index([userId, read]) // contador de não lidas e "marcar todas como lidas"
+}
+
+enum ReportReason {
+  SPAM
+  HARASSMENT
+  INAPPROPRIATE
+  OTHER
+}
+
+enum ReportStatus {
+  OPEN
+  DISMISSED
+}
+
+/// Denúncia de um post OU de um comentário (exatamente um dos dois).
+/// Se o conteúdo for apagado (pela moderação ou pelo autor), a denúncia some junto.
+model Report {
+  id         String       @id @default(uuid())
+  reporterId String
+  postId     String?
+  commentId  String?
+  reason     ReportReason
+  /// Texto livre (obrigatório quando o motivo é OTHER).
+  details    String?
+  status     ReportStatus @default(OPEN)
+  createdAt  DateTime     @default(now())
+  reporter   User         @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+  post       Post?        @relation(fields: [postId], references: [id], onDelete: Cascade)
+  comment    Comment?     @relation(fields: [commentId], references: [id], onDelete: Cascade)
+
+  @@unique([reporterId, postId]) // uma denúncia por pessoa por post
+  @@unique([reporterId, commentId]) // uma denúncia por pessoa por comentário
+  @@index([status, createdAt]) // fila de moderação
 }

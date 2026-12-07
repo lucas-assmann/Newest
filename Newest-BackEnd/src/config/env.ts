@@ -9,6 +9,8 @@ const envSchema = z.object({
   CLOUDINARY_CLOUD_NAME: z
     .string()
     .regex(/^[A-Za-z0-9_-]+$/, 'nome da conta inválido'),
+  /** E-mails de quem modera as denúncias, separados por vírgula. */
+  ADMIN_EMAILS: z.string().optional(),
   /** Origens liberadas no CORS, separadas por vírgula. */
   CORS_ORIGINS: z.string().optional(),
   /** Sem elas, posts com imagem são recusados (a moderação não roda). */
