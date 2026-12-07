@@ -95,4 +95,28 @@ describe('CommentService.toggleLike (curtir comentário)', () => {
       });
     },
   );
+
+  it('tempo real: avisa o autor do comentário ao curtir', async () => {
+    const changed = jest.spyOn(NotificationService.prototype, 'changed');
+    prisma.commentLike.findUnique.mockResolvedValue(null);
+    prisma.comment.update.mockResolvedValue({ likesCount: 1 } as any);
+
+    await service.toggleLike('c1', 'u1');
+    expect(changed).toHaveBeenCalledWith('autor');
+    changed.mockRestore();
+  });
+
+  it('tempo real: comentar avisa o autor do post', async () => {
+    const changed = jest.spyOn(NotificationService.prototype, 'changed');
+    prisma.post.findUnique.mockResolvedValue({ authorId: 'autor' } as any);
+    prisma.comment.create.mockResolvedValue({ id: 'c9', likes: [] } as any);
+    prisma.user.findMany.mockResolvedValue([]);
+
+    await service.create(
+      { content: 'oi', postId: '7f1d2c3a-0000-4000-8000-000000000000' },
+      'u1',
+    );
+    expect(changed).toHaveBeenCalledWith('autor');
+    changed.mockRestore();
+  });
 });

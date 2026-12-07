@@ -50,6 +50,8 @@ Newest-FrontEnd/src/
 
 **Como o login funciona:** o token JWT fica no `localStorage`. O [`services/api.ts`](./src/services/api.ts) coloca o token em toda chamada e, se a API responder `401` (token vencido), limpa a sessão e volta para o login.
 
+**Notificações em tempo real:** o [`useNotificationStream`](./src/hooks/useNotificationStream.ts) mantém aberto o canal `GET /notification/stream` da API (lido com `fetch`, para mandar o token no cabeçalho) e atualiza a lista e o contador quando chega um aviso. Se cair, reconecta sozinho; a busca a cada 60 s fica de reserva.
+
 **Listas paginadas:** feed, perfis, comentários e notificações carregam 20 itens por vez, com um botão de "carregar mais" (React Query `useInfiniteQuery` + o `nextCursor` da API).
 
 ---

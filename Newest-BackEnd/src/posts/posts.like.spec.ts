@@ -104,4 +104,18 @@ describe('PostsService.toggleLike', () => {
 
     await expect(service.toggleLike('p1', 'u1')).rejects.toThrow('banco caiu');
   });
+
+  it('tempo real: avisa o autor depois de curtir, mas não quem curte o próprio post', async () => {
+    const changed = jest.spyOn(NotificationService.prototype, 'changed');
+    prisma.like.findUnique.mockResolvedValue(null);
+    prisma.post.update.mockResolvedValue({ id: 'p1', likesCount: 1 } as any);
+
+    await service.toggleLike('p1', 'u1');
+    expect(changed).toHaveBeenCalledWith('autor');
+
+    changed.mockClear();
+    await service.toggleLike('p1', 'autor');
+    expect(changed).not.toHaveBeenCalled();
+    changed.mockRestore();
+  });
 });

@@ -49,6 +49,7 @@ Newest/
 **Notificações**
 - Aviso quando alguém curte, comenta ou menciona você
 - Contador de não lidas e "marcar todas como lidas"
+- Chegam **na hora**, sem recarregar a página (Server-Sent Events)
 
 ---
 

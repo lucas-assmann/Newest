@@ -16,14 +16,16 @@ export function useNotifications() {
     queryKey: queryKeys.notifications.list,
     queryFn: ({ pageParam }) => getNotifications(pageParam),
     ...cursorPagination,
-    refetchInterval: 15000,
+    // Reserva: o normal é chegar na hora pelo useNotificationStream.
+    refetchInterval: 60000,
   });
   const notifications = useMemo(() => pageItems(list.data), [list.data]);
 
   const { data: unreadCount = 0 } = useQuery({
     queryKey: queryKeys.notifications.unread,
     queryFn: getUnreadCount,
-    refetchInterval: 15000,
+    // Reserva: o normal é chegar na hora pelo useNotificationStream.
+    refetchInterval: 60000,
   });
 
   const { mutate: readAll } = useMutation({

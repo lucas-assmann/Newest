@@ -1,5 +1,7 @@
 import './e2e-env';
 
+import type { Server } from 'http';
+import type { AddressInfo } from 'net';
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
@@ -318,6 +320,57 @@ describe('Newest (e2e)', () => {
           .patch(`/comment/${commentId}`)
           .send({ content: 'invasão' })
           .expect(403);
+      });
+    });
+
+    describe('notificações em tempo real (SSE)', () => {
+      it('sem token, o canal não abre (401)', async () => {
+        await api().get('/notification/stream').expect(401);
+      });
+
+      it('a ana recebe "changed" na hora em que a bia curte o post dela', async () => {
+        const server = app.getHttpServer() as Server;
+        if (!server.listening) {
+          await new Promise<void>((resolve) => server.listen(0, resolve));
+        }
+        const { port } = server.address() as AddressInfo;
+        const abort = new AbortController();
+
+        const res = await fetch(
+          `http://127.0.0.1:${port}/notification/stream`,
+          {
+            headers: { Authorization: `Bearer ${tokens.ana}` },
+            signal: abort.signal,
+          },
+        );
+        expect(res.status).toBe(200);
+        expect(res.headers.get('content-type')).toContain('text/event-stream');
+
+        const reader = res.body!.getReader();
+        const decoder = new TextDecoder();
+        const received = (async () => {
+          let text = '';
+          while (!text.includes('event: changed')) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            text += decoder.decode(value);
+          }
+          return text;
+        })();
+
+        await as('bia').patch(`/posts/${postIds[1]}/like`).expect(200);
+        const text = await Promise.race([
+          received,
+          new Promise<string>((_, reject) =>
+            setTimeout(() => reject(new Error('o aviso não chegou')), 5000),
+          ),
+        ]);
+        expect(text).toContain('event: changed');
+
+        abort.abort();
+        await received.catch(() => undefined);
+        // Desfaz a curtida para não mexer nos testes seguintes.
+        await as('bia').patch(`/posts/${postIds[1]}/like`).expect(200);
       });
     });
 

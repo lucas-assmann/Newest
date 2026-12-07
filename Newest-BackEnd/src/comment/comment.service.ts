@@ -58,6 +58,7 @@ export class CommentService {
           postId,
         },
       });
+      this.notifications.changed(post.authorId);
     }
 
     await this.notifications.notifyMentions(content, userId, postId);
@@ -154,7 +155,7 @@ export class CommentService {
     }
 
     try {
-      return await this.prisma.$transaction(async (tx) => {
+      const result = await this.prisma.$transaction(async (tx) => {
         const existing = await tx.commentLike.findUnique({
           where: { userId_commentId: { userId, commentId } },
           select: { id: true },
@@ -196,6 +197,10 @@ export class CommentService {
         }
         return { commentId, isLiked: true, likesCount: updated.likesCount };
       });
+      if (comment.authorId !== userId) {
+        this.notifications.changed(comment.authorId);
+      }
+      return result;
     } catch (error) {
       // Clique duplo: outra requisição já criou (P2002) ou apagou (P2025) a curtida.
       if (

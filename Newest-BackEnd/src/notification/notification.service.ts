@@ -8,6 +8,7 @@ import {
 } from 'src/common/pagination';
 import { MENTION_PATTERN } from 'src/common/username';
 import { PrismaService } from 'src/prisma/prisma.service';
+import { NotificationEvents } from './notification-events';
 
 /** Nomes citados com @ no texto (letras com acento incluídas), sem repetir. */
 export function extractMentions(content: string): string[] {
@@ -17,7 +18,16 @@ export function extractMentions(content: string): string[] {
 
 @Injectable()
 export class NotificationService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    // Padrão só para os testes que montam o service à mão; no app vem do Nest.
+    private events: NotificationEvents = new NotificationEvents(),
+  ) {}
+
+  /** Avisa em tempo real que as notificações dessas contas mudaram. */
+  changed(...userIds: string[]) {
+    this.events.changed(...userIds);
+  }
 
   /**
    * Avisa quem foi mencionado num post ou comentário (antes duplicado nos dois).
@@ -47,6 +57,7 @@ export class NotificationService {
         postId,
       })),
     });
+    this.changed(...mentioned.map((user) => user.id));
   }
 
   async findByUserId(userId: string, page: Pagination = {}) {
@@ -77,10 +88,13 @@ export class NotificationService {
   }
 
   async markAllAsRead(userId: string) {
-    return this.prisma.notification.updateMany({
+    const result = await this.prisma.notification.updateMany({
       where: { userId, read: false },
       data: { read: true },
     });
+    // Outras abas/aparelhos da mesma conta zeram o contador também.
+    this.changed(userId);
+    return result;
   }
 
   async getUnreadCount(userId: string) {

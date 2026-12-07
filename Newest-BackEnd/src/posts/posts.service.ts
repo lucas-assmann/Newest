@@ -61,7 +61,7 @@ export class PostsService {
 
     try {
       // Tudo ou nada: like, contador e notificação nunca ficam fora de sincronia.
-      return await this.prisma.$transaction(async (tx) => {
+      const result = await this.prisma.$transaction(async (tx) => {
         const existingLike = await tx.like.findUnique({
           where: { userId_postId: { userId, postId } },
           select: { id: true },
@@ -98,6 +98,9 @@ export class PostsService {
         }
         return this.likeResponse(updated.id, updated.likesCount, true);
       });
+      // Depois de gravar: o autor vê a curtida (ou a remoção) na hora.
+      if (post.authorId !== userId) this.notifications.changed(post.authorId);
+      return result;
     } catch (error) {
       // Clique duplo: outra requisição já criou (P2002) ou apagou (P2025) o like.
       if (

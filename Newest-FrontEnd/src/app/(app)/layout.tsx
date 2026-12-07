@@ -5,6 +5,7 @@ import { AuthGuard } from "@/guard/AuthGuard";
 
 import { Toaster } from "@/components/ui/sonner";
 import { WhatsNewModal } from "@/components/whats-new-modal";
+import { NotificationStream } from "@/hooks/useNotificationStream";
 import { ReactQueryProvider } from "@/provider/ReactQueryProvider";
 
 export const metadata = {
@@ -33,6 +34,7 @@ export default function AppLayout({
               <AppSidebar />
               <main className="flex-1 flex justify-center items-start bg-neutral-900 min-w-0">
                 <Toaster />
+                <NotificationStream />
                 <WhatsNewModal />
                 <div className="w-full max-w-2xl">{children}</div>
               </main>

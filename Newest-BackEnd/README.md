@@ -146,6 +146,7 @@ Além disso, **toda rota com token** tem um limite por conta (padrão 120 por mi
 | `GET` | `/notification` 📄 | Minhas notificações |
 | `GET` | `/notification/unread-count` | Quantas não li |
 | `PATCH` | `/notification/mark-all-read` | Marca todas como lidas |
+| `GET` | `/notification/stream` | **Tempo real** (Server-Sent Events): manda `changed` quando as notificações da conta mudam, e `ping` a cada 25 s. O token vai no cabeçalho `Authorization` (não na URL) |
 
 **Denúncias e moderação**
 
